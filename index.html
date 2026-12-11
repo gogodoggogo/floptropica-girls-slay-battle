@@ -3998,7 +3998,10 @@ function netApply(remote, meta){
   /* Queen Labubu's throws arrive with the play action: fly the
      same Labubu from the opponent's Queen to my counter — after
      the doorway when the play was a Key, once the card has
-     landed otherwise. The score already came in the snapshot */
+     landed otherwise. The score already came in the snapshot;
+     launching registers the display hold synchronously, so the
+     render below still shows my pre-throw number and it falls
+     only when the Labubu lands */
   if (meta && meta.labubu && meta.labubu.length)
     launchLabubuFlight("ai", meta.labubu, meta.keyDraw ? 1400 : 380);
   NET.lastOppSeen = Date.now();
@@ -4115,12 +4118,24 @@ function netOnMessage(topic, payload){
           door: {side: "ai", empty: false, name: kdDef.name,
             img: kdDef.img, color: kdDef.color}};
         S.fx = kFx;
-        if (msg.labubu && msg.labubu.length)
+        if (msg.labubu && msg.labubu.length){
           S.log = NET.oppName + " играет «Ключ Люсинды». " +
             labubuNote(msg.labubu, "твой Слей") + ".";
-        render();
-        if (msg.labubu && msg.labubu.length)
+          /* the Key's throw was rolled on the opponent's client
+             and my score only syncs with the resolution snapshot
+             that follows their choice — take it off my local
+             score now and let the flight's display hold keep the
+             counter at the pre-throw number until the Labubu
+             lands, exactly like a local throw; the later
+             snapshot carries the same absolute score, so nothing
+             is taken twice */
+          msg.labubu.forEach(function(t){
+            S.score.you = Math.max(0, S.score.you -
+              ((t.taken !== undefined ? t.taken : t.amount) || 0));
+          });
           launchLabubuFlight("ai", msg.labubu, 500);
+        }
+        render();
         setTimeout(function(){
           if (S && S.fx === kFx){ S.fx = null; render(); }
         }, 2110);
@@ -4333,6 +4348,10 @@ function newGame(mode){
   gameToken++;
   lastFlownRound = 0;
   endRoundStamp = 0;
+  /* no Labubu is in the air in a fresh match: any display hold a
+     previous match's flight left behind is gone with it (the old
+     flight's landing checks gameToken and releases nothing) */
+  labubuHold = {you: 0, ai: 0};
   lastBoardIndex = {you: {}, ai: {}};
   boardShiftFx = {you: {}, ai: {}};
   clearTimeout(aiTimer);
@@ -5869,7 +5888,8 @@ function finishKeyTurn(side, def, played, keyDrawNet, gtx,
   /* the thrown Labubu flies over the doorway scene — late when a
      drawn card had to land first, early when the basement was
      empty or the card stayed in hand */
-  launchLabubuFlight(side, labuThrows, labuDelay || 500);
+  /* holdAlready: labubuRoll already held the counter back */
+  launchLabubuFlight(side, labuThrows, labuDelay || 500, true);
   var spentFx = S.fx, spentToken = gameToken;
   if (spentFx) setTimeout(function(){
     if (spentToken === gameToken && S.fx === spentFx){
@@ -6059,10 +6079,11 @@ function playKeyCard(side, inst, def, paid, targetUid){
           ? "Поле полное — выбери свою карту на поле, которую она заменит."
           : "Выбери цель для «" + drawnDef.name + "».")};
     S.fx = doorFx(side, drawnDef, false);
-    /* the Key's own throw lands now (the drawn card throws when
+    /* the Key's own throw rolls now (the drawn card throws when
        it resolves, in playCard); online it rides the keyfx so
-       the opponent sees the same Labubu fly, and the score
-       itself syncs with the resolution snapshot */
+       the opponent sees the same Labubu fly and their counter
+       falls when it lands — the resolution snapshot then carries
+       the same absolute score */
     var labuWait = labubuRoll(side, keyQueens);
     S.log = head + " — Ключ открывает подвал: оттуда выходит «" +
       drawnDef.name + "»!" +
@@ -6071,7 +6092,9 @@ function playKeyCard(side, inst, def, paid, targetUid){
       netPublish(gameTopic(), {t: "keyfx", keyDraw: keyDrawNet,
         labubu: labuWait.length ? labuWait : null}, 1);
     render();
-    launchLabubuFlight(side, labuWait, 500);
+    /* holdAlready: labubuRoll already held the counter back, so
+       the render above still showed the pre-throw number */
+    launchLabubuFlight(side, labuWait, 500, true);
     scheduleKeyChoice();
     return;
   }
@@ -6329,8 +6352,9 @@ function playCard(side, uid, targetUid, replaceUid, targetSide){
   S.pending = null;
 
   var detail = applyAbility(side, played, targetUid, targetSide);
-  /* Queen Labubu's throws land with the played card: the enemy
-     score drops now (floored at 0), the flight follows below */
+  /* Queen Labubu's throws roll with the played card: the enemy
+     score drops now (floored at 0), but the counter shows the
+     drop only when the Labubu lands on it (labubuHold) */
   var labuThrows = labubuRoll(side, labuQueens);
   if (labuThrows.length)
     detail = detail ? detail + "; " + labubuNote(labuThrows)
@@ -6398,9 +6422,11 @@ function playCard(side, uid, targetUid, replaceUid, targetSide){
   glitchTurnEnd(side, gtx,
     fxResult.fx.epicShadow ? 3950 : 1120); /* in PvP the field flips after the VFX — after the Shadow's epic, only once her scene has played out */
   /* the thrown Labubu flies once the played card has landed —
-     after the Shadow's epic, out of the darkness she left */
+     after the Shadow's epic, out of the darkness she left; the
+     counter falls when it arrives, not before (holdAlready:
+     labubuRoll registered the hold) */
   launchLabubuFlight(side, labuThrows,
-    fxResult.fx.epicShadow ? 2400 : 380);
+    fxResult.fx.epicShadow ? 2400 : 380, true);
   /* online: my move goes to the opponent as an action plus a public
      state snapshot; their client applies it instead of replaying it */
   if (isOnline() && side === "you"){
@@ -7136,6 +7162,42 @@ function advance(fromSide, flipDelay){
    timer clears whatever is still in the air. Purely visual:
    fast, slightly staggered, never blocks or delays the turn. */
 var scoreShownFx = null;
+/* Queen Labubu's display hold, per side: how much Slay her thrown
+   Labubu have already taken off S.score but the counter must not
+   show as gone yet, because the Labubu is still in the air. The
+   authoritative score drops the moment the card is played, exactly
+   as before — mechanics, the floor at 0, the AI and the online
+   snapshot all keep reading the real number — while the DISPLAYED
+   counter adds the hold back and only falls when the Labubu lands
+   on it, together with its «−1» / «−2» pop (launchLabubuFlight
+   releases the hold in pop()). Each standing Queen's Labubu holds
+   and releases its own amount, so two throws land as two separate
+   drops. Reset by newGame. */
+var labubuHold = {you: 0, ai: 0};
+/* the number a side's Slay counter shows right now: the scoring
+   flight's held value while emoji fly (else the real score), plus
+   whatever a Labubu still in the air has taken but not yet landed
+   with — so a Labubu landing mid-scoring drops the counter by its
+   amount on top of the emoji ticks, and an emoji landing while a
+   Labubu flies never drops it early */
+function shownScore(side){
+  return (scoreShownFx ? scoreShownFx[side] : S.score[side]) +
+    (labubuHold[side] || 0);
+}
+/* repaint one side's counter (and the leader highlight, which
+   follows the shown numbers, not the real ones) outside a full
+   render — a Labubu landing is exactly that moment */
+function paintShownScore(side){
+  if (!S) return;
+  var pos = side === S.viewSide ? "you" : "ai";
+  var node = $(pos + "Score");
+  if (node) node.textContent = shownScore(side);
+  var viewSide = S.viewSide, topSide = opp(viewSide);
+  $("youScoreBox").classList.toggle("leader",
+    shownScore(viewSide) > shownScore(topSide));
+  $("aiScoreBox").classList.toggle("leader",
+    shownScore(topSide) > shownScore(viewSide));
+}
 /* the round number whose scoring flight this client has already
    launched (0 = none yet this match). launchScoreEmojis() stamps
    it on every launch — local endRound and both netApply triggers
@@ -7166,7 +7228,9 @@ function bumpShownScore(side, delta){
   scoreShownFx[side] += delta;
   var pos = side === S.viewSide ? "you" : "ai";
   var node = $(pos + "Score");
-  if (node) node.textContent = scoreShownFx[side];
+  /* shownScore, not scoreShownFx alone: a Labubu still in the air
+     keeps its amount on the counter until it lands */
+  if (node) node.textContent = shownScore(side);
   var box = $(pos + "ScoreBox");
   if (box && box.animate)
     box.animate([{transform: "scale(1)"}, {transform: "scale(1.16)"},
@@ -7283,7 +7347,10 @@ function launchScoreEmojis(){
    Online the mover rolls once and the throws ride with the
    action (netSendAction's labubu), so both clients fly the
    same Labubu in the same colour; the score itself syncs
-   through the snapshot, as always. */
+   through the snapshot, as always. On both clients the counter
+   only SHOWS the drop when the Labubu lands on it (labubuHold /
+   shownScore): the throw, the flight and the «−1» / «−2» pop
+   read as one cause and effect. */
 var LABUBU_FURS = ["brown", "pink", "blue"];
 /* the four thrown-Labubu arts as plain static file references —
    one full literal path per variant, exactly like every card
@@ -7317,7 +7384,13 @@ function labubuQueensOn(side){
    enemy score at once (floored at 0); returns the throw records
    {uid, index, variant, amount, taken} the flight and the log
    read — taken is what the score actually lost, which is less
-   than amount when the counter was already at (or near) 0 */
+   than amount when the counter was already at (or near) 0. The
+   taken amount also goes into labubuHold: the real score has
+   dropped, but the counter keeps showing the old number until
+   the thrown Labubu lands on it (see shownScore), so what the
+   player sees falls exactly with the flight's arrival, not with
+   the throw. Every roll is followed by launchLabubuFlight with
+   holdAlready set, which releases the hold on landing. */
 function labubuRoll(side, queens){
   if (!queens || !queens.length) return [];
   var enemy = opp(side);
@@ -7328,8 +7401,10 @@ function labubuRoll(side, queens){
     var amount = golden ? 2 : 1;
     var beforeScore = S.score[enemy];
     S.score[enemy] = Math.max(0, beforeScore - amount);
+    var taken = beforeScore - S.score[enemy];
+    labubuHold[enemy] += taken;
     return {uid: q.uid, index: q.index, variant: variant,
-      amount: amount, taken: beforeScore - S.score[enemy]};
+      amount: amount, taken: taken};
   });
 }
 /* the log phrase for a set of throws; whoseSlay names the score
@@ -7352,20 +7427,54 @@ function labubuNote(throws, whoseSlay){
    card (or the slot she stood in, when the played card took her
    off the field), arcs over the table spinning gently and lands
    on the enemy Slay counter with a «−1» / «−2» pop and a shake
-   of the counter. Purely visual, like the scoring emoji flight:
-   the score was already taken by labubuRoll (or arrived in the
-   online snapshot), so nothing here blocks or delays the turn. */
-function launchLabubuFlight(side, throws, delayMs){
+   of the counter. The real score was already taken by labubuRoll
+   (or arrived in the online snapshot), so nothing here blocks or
+   delays the turn — but the counter's NUMBER is held back by
+   labubuHold until the Labubu lands: pop() releases this throw's
+   hold in the same instant the «−1» / «−2» appears, so the shown
+   score falls exactly on arrival, never at the throw. Local
+   throws arrive with the hold already registered by labubuRoll
+   (holdAlready); throws received online register it here,
+   synchronously, before the render that follows the snapshot —
+   that render then still shows the pre-throw number. */
+function launchLabubuFlight(side, throws, delayMs, holdAlready){
   if (!throws || !throws.length || !S) return;
   var token = gameToken;
+  var enemy = opp(side);
+  /* one idempotent release per throw: whichever door the landing
+     comes through — the animation finishing, no WAAPI, a missing
+     layer, or the fallback timer below — the hold comes off the
+     counter exactly once, and never into a later match (newGame
+     reset the hold and bumped gameToken) */
+  var releases = throws.map(function(t, i){
+    var held = (t.taken !== undefined ? t.taken : t.amount) || 0;
+    if (!holdAlready) labubuHold[enemy] += held;
+    var released = false;
+    function release(){
+      if (released || token !== gameToken || !S) return;
+      released = true;
+      labubuHold[enemy] = Math.max(0, labubuHold[enemy] - held);
+      paintShownScore(enemy);
+    }
+    /* safety net: if the flying node is swept away before its
+       animation can finish (the scoring flight's clearFlyEmojis
+       empties the shared layer), onfinish may never fire — the
+       counter still falls at the moment the Labubu would have
+       landed (start delay + this throw's stagger + flight time) */
+    setTimeout(release, (delayMs || 0) + i * 200 + 860 + 160);
+    return release;
+  });
   setTimeout(function(){
     if (token !== gameToken || !S) return;
     var layer = $("emojiLayer");
-    if (!layer) return;
+    if (!layer){ releases.forEach(function(r){ r(); }); return; }
     var pos = side === S.viewSide ? "you" : "ai";
     var epos = opp(side) === S.viewSide ? "you" : "ai";
     var boardEl = $(pos + "Board"), boxEl = $(epos + "ScoreBox");
-    if (!boardEl || !boxEl) return;
+    if (!boardEl || !boxEl){
+      releases.forEach(function(r){ r(); });
+      return;
+    }
     var byUid = {};
     var btns = boardEl.querySelectorAll("button");
     for (var bi = 0; bi < btns.length; bi++)
@@ -7403,6 +7512,9 @@ function launchLabubuFlight(side, throws, delayMs){
         if (node.parentNode) node.parentNode.removeChild(node);
       }
       function pop(){
+        /* the Labubu has landed: the counter falls by this throw's
+           amount right now, in the same instant as the pop below */
+        releases[i]();
         var span = document.createElement("span");
         span.className = "labubu-pop" +
           (t.variant === "gold" ? " gold" : "");
@@ -10855,10 +10967,15 @@ function render(){
   for (var i = 1; i <= ROUNDS; i++) pips += '<i class="' + (i <= S.round ? "on" : "") + '"></i>';
   $("roundPips").innerHTML = pips;
 
-  $("youScore").textContent = scoreShownFx ? scoreShownFx[viewSide] : S.score[viewSide];
-  $("aiScore").textContent = scoreShownFx ? scoreShownFx[topSide] : S.score[topSide];
-  $("youScoreBox").classList.toggle("leader", S.score[viewSide] > S.score[topSide]);
-  $("aiScoreBox").classList.toggle("leader", S.score[topSide] > S.score[viewSide]);
+  /* the counters show shownScore: the real score, held back by the
+     scoring flight while its emoji fly and by any Labubu still in
+     the air — each drops (or rises) only when its flight lands */
+  $("youScore").textContent = shownScore(viewSide);
+  $("aiScore").textContent = shownScore(topSide);
+  $("youScoreBox").classList.toggle("leader",
+    shownScore(viewSide) > shownScore(topSide));
+  $("aiScoreBox").classList.toggle("leader",
+    shownScore(topSide) > shownScore(viewSide));
 
   [{pos: "you", side: viewSide}, {pos: "ai", side: topSide}]
   .forEach(function(entry){
