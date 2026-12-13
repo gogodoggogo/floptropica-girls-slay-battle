@@ -396,30 +396,15 @@
     white-space:nowrap;box-shadow:0 4px 10px rgba(40,10,60,.4);
     pointer-events:none;
   }
-  /* Pinky in hand before her owner has played anything this
-     round: she lands doubled if she goes first */
-  .top1-chip{
-    position:absolute;z-index:8;top:6px;left:6px;
-    background:linear-gradient(145deg,#ff4fa3,#c2188b);color:#fff;
-    border-radius:999px;padding:2px 8px;font-size:10px;font-weight:900;
-    white-space:nowrap;box-shadow:0 4px 10px rgba(40,10,60,.4),
-      0 0 9px rgba(255,79,163,.75);
-    pointer-events:none;
-  }
-  /* Melania's robot in hand: a steel chip naming the bonus, so the
-     transformed card reads at a glance under its robot cover. It
-     sits INSIDE the card, centred over the top of the art: the card
-     clips its overflow (rounded corners), so a chip straddling the
-     top edge loses its upper half, and the one-line text is wider
-     than a hand card, so its right end was cut off too. Two short
-     lines always fit the narrowest phone hand card. */
-  .robot-chip{
-    position:absolute;z-index:8;top:5px;left:50%;
-    transform:translateX(-50%);width:max-content;
-    max-width:calc(100% - 6px);text-align:center;line-height:1.2;
-    background:linear-gradient(145deg,#3d5a80,#1d3557);color:#eaf2ff;
-    border-radius:11px;padding:3px 6px;font-size:10px;font-weight:900;
-    box-shadow:0 4px 10px rgba(40,10,60,.4);
+  /* Melania's robot in hand: just a robot emoji floating over the
+     top of the art, centred like Tabletusya's capsule marker —
+     no plaque and no text; the bonus itself is already inside the
+     Slay heart and spelled out in the aria label / inspect panel. */
+  .robot-mark{
+    position:absolute;z-index:8;top:4px;left:50%;
+    transform:translateX(-50%);
+    font-size:19px;line-height:1;
+    filter:drop-shadow(0 2px 3px rgba(10,25,45,.55));
     pointer-events:none;
   }
   /* the moment of robotization: the hand card judders in small
@@ -2479,9 +2464,7 @@
     .hand-card .body{padding:5px 7px 31px}
     .hand-card .name{font-size:11.5px;letter-spacing:-.01em}
     .hand-card .text{font-size:10.5px;line-height:1.2}
-    /* the robot chip's longer line («🤖 робот +2 Слея») must fit the
-       narrow phone hand card whole, without wrapping a third line */
-    .robot-chip{font-size:9px}
+    .robot-mark{font-size:17px}
     .showcase .card{aspect-ratio:.43}
     .showcase .card .art{flex-basis:26%}
     .showcase .name{font-size:11.5px}
@@ -2695,7 +2678,7 @@
     </ul>
     <div class="showcase" id="rulesShowcase"></div>
     <ul class="rules-list">
-      <li><b>Пинки Пудра</b> — 1 Резонанс, Слей 2. <b>Если это ваша первая карта в раунде, её Слей удваивается</b> (2 → 4) — на неё падает розовая пиксельная корона <b>TOP 1</b>. Считаются все карты, сыгранные вами в этом раунде: предмет или Ключ Люсинды, сыгранные раньше, тоже карты, поэтому Пинки из подвала первой не бывает; <b>пас картой не считается</b> — после паса Пинки всё ещё может открыть ваш раунд. В руке, пока вы ничего не сыграли в раунде, её сердечко показывает живой удвоенный Слей с плашкой «TOP 1 ×2». Удвоение фиксируется в базовом Слее при выходе: дальше на него действуют обычные модификаторы (Бургер, Микс, аура Гретты, Rose Toy), обесцвечивание Монохром прижимает итог к 1, Калибратор — к 0; вернувшись в руку и выйдя первой в новом раунде, удвоится снова. Липс, скопировавшая Пинки, удваивается так же.</li>
+      <li><b>Пинки Пудра</b> — 1 Резонанс, Слей 2. <b>Если это ваша первая карта в раунде, её Слей удваивается</b> (2 → 4) — на неё падает розовая пиксельная корона <b>TOP 1</b>. Считаются все карты, сыгранные вами в этом раунде: предмет или Ключ Люсинды, сыгранные раньше, тоже карты, поэтому Пинки из подвала первой не бывает; <b>пас картой не считается</b> — после паса Пинки всё ещё может открыть ваш раунд. В руке, пока вы ничего не сыграли в раунде, её сердечко показывает живой удвоенный Слей. Удвоение фиксируется в базовом Слее при выходе: дальше на него действуют обычные модификаторы (Бургер, Микс, аура Гретты, Rose Toy), обесцвечивание Монохром прижимает итог к 1, Калибратор — к 0; вернувшись в руку и выйдя первой в новом раунде, удвоится снова. Липс, скопировавшая Пинки, удваивается так же.</li>
       <li><b>Инферна Глория Хол</b> — 1 Резонанс, Слей 4. Выход: вы сбрасываете случайную карту из руки. Без других карт в руке не играется.</li>
       <li><b>Люсинда Роузмор</b> — 2 Резонанса, Слей 3. Выход: другая ваша карта с поля возвращается в руку; в руке её цена −1 (минимум 1, зелёная обводка ромба). Скидка действует, пока карта в руке; при повторном выходе Длительность и Слей свежие. <b>При полном поле отдельной замены нет</b>: выбранная карта просто возвращается в руку, а Люсинда занимает её слот — из игры при этом никто не уходит. Нет других карт — без эффекта.</li>
       <li><b>Блю Рэйн</b> — 3 Резонанса, Слей 3. Выход: вы берёте 1 карту.</li>
@@ -12930,10 +12913,10 @@ function render(){
     }
     /* Pinky in hand while her owner has played nothing this
        round: she would land doubled, so her heart shows the
-       live doubled Slay (a robot's +2 already inside it) and a
-       «TOP 1 ×2» chip marks why — display only, like Purri's
-       form above; the moment any other card is played first,
-       both fall back to the printed 2 */
+       live doubled Slay (a robot's +2 already inside it) — no
+       plaque on the card, display only, like Purri's form
+       above; the moment any other card is played first, the
+       heart falls back to the printed 2 */
     var pinkyTop1 = !!(effDef && effDef.ability &&
       effDef.ability.type === "firstCardDouble" &&
       !(S.playedThisRound && S.playedThisRound[viewSide] > 0));
@@ -13023,23 +13006,17 @@ function render(){
       btn.appendChild(copyChip);
     }
     if (inst.robot){
-      var robotChip = document.createElement("span");
-      robotChip.className = "robot-chip";
-      robotChip.innerHTML = "🤖 робот +" + 2 * inst.robot +
-        " Слея<br>+" + inst.robot + " Длит.";
-      btn.appendChild(robotChip);
+      var robotMark = document.createElement("span");
+      robotMark.className = "robot-mark";
+      robotMark.setAttribute("aria-hidden", "true");
+      robotMark.textContent = "🤖";
+      btn.appendChild(robotMark);
     }
     if (saleDoubleHand){
       var saleChip = document.createElement("span");
       saleChip.className = "sale-chip";
       saleChip.textContent = "Temu 1+1";
       btn.appendChild(saleChip);
-    }
-    if (pinkyTop1){
-      var top1Chip = document.createElement("span");
-      top1Chip.className = "top1-chip";
-      top1Chip.textContent = "👑 TOP 1 ×2";
-      btn.appendChild(top1Chip);
     }
     if (fx && fx.handOverlay[inst.uid] === "ice")
       btn.appendChild(iceCoverEl(fxPlayElapsed(fx)));
