@@ -8719,9 +8719,10 @@ function flipViewTo(side){
   S.viewSide = side;
   render();
   if (isPhonePvP()){
-    /* the interface is turning toward the incoming player: land on
-       their hand segment, which the 180deg turn puts at their edge */
-    if (app) app.scrollTop = app.scrollHeight;
+    /* the interface is turning toward the incoming player: land
+       straight at the top of the game screen, on the field, so the
+       new side sees the board first instead of their hand */
+    if (app) app.scrollTop = 0;
     return;
   }
   /* if the incoming player's layout is shorter (fewer hand cards, a
