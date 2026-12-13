@@ -503,14 +503,18 @@
   .gift-v1 .art img{filter:hue-rotate(78deg) saturate(1.25)}
   .gift-v2 .art img{filter:hue-rotate(185deg) saturate(1.1)}
   .gift-v3 .art img{filter:hue-rotate(262deg) saturate(1.2)}
-  /* acting effects read as a row of tiny round portraits along the
-     card's top edge — the face of each card currently acting on
-     this one (Calibrator, Regina, the Lipstick, Tabletusya's aura,
-     a Burger per stack…), no text plaques. Slightly overlapping so
-     even a heavily-loaded card keeps the row inside its width. */
+  /* acting effects read as a row of tiny round portraits straddling
+     the card's top border — centred on the border line, half of
+     each dot outside the card, so the row sits on the frame and
+     leaves the art under it uncovered. The face of each card
+     currently acting on this one (Calibrator, Regina, the Lipstick,
+     Tabletusya's aura, a Burger per stack…), no text plaques.
+     Slightly overlapping so even a heavily-loaded card keeps the
+     row inside its width. top:-1px is the middle of the 2px border
+     (the dots are positioned from the padding box, inside it). */
   .fx-dots{
-    position:absolute;z-index:6;top:3px;left:50%;
-    transform:translateX(-50%);
+    position:absolute;z-index:6;top:-1px;left:50%;
+    transform:translate(-50%,-50%);
     display:flex;pointer-events:none;
   }
   .fx-dots i{
@@ -521,9 +525,16 @@
   }
   .fx-dots i:first-child{margin-left:0}
   .fx-dots img{width:100%;height:100%;object-fit:cover;display:block}
-  .hand-card .fx-dots{top:4px}
+  /* the half of the row outside the card must not be clipped by the
+     card's overflow:hidden, so a card carrying dots lets it spill —
+     and the art then clips its own top corners to the frame's inner
+     radius (14px frame − 2px border), as the hand ice/chaos covers
+     already do. The enter shine / pulse pseudos take the frame
+     radius too, so they don't square off the corners while spilling */
+  .card:has(> .fx-dots){overflow:visible}
+  .card:has(> .fx-dots) .art{border-radius:12px 12px 0 0;overflow:hidden}
+  .card:has(> .fx-dots)::before,.card:has(> .fx-dots)::after{border-radius:inherit}
   .hand-card .fx-dots i{width:15px;height:15px}
-  .inspect-big .fx-dots{top:5px}
   .inspect-big .fx-dots i{width:19px;height:19px;margin-left:-5px}
   .inspect-big .fx-dots i:first-child{margin-left:0}
   .board-card.aura-source{box-shadow:0 0 0 2px rgba(47,158,68,.55),0 0 20px rgba(47,158,68,.5),0 8px 20px rgba(40,10,60,.22)}
