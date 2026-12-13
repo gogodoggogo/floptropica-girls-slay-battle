@@ -1490,16 +1490,25 @@
      the lock, both door leaves swing open onto a dark opening with
      warm light spilling out, and the card the Key drew flies out of
      the doorway back-up, flips face-up mid-flight — so it is clear
-     WHAT came out — and only then lands: on the field, or in the
-     hand when it cannot be played. Runs for the AI's Key too (her
-     card flies upward, toward her side). */
-  .door-layer{position:absolute;inset:0;z-index:34;pointer-events:none;overflow:hidden}
-  /* dismissed at the moment the choice appears: a Key-drawn card
-     that needs its owner's target/replacement choice first PLAYS
-     the doorway sequence — key, opening leaves, the card flying
-     out and flipping face-up — and only when the choice itself is
-     shown (see activateKeyChoice) does the whole doorway fade out
-     at once, so the field underneath is visible while choosing */
+     WHAT came out — and only then, once the whole doorway has
+     faded away, is the drawn card itself played: it lands on the
+     field, or in the hand when it cannot be played (fx.playDelay
+     holds its own play animation until the door is gone). Runs
+     for the AI's Key too (her card flies upward, toward her
+     side). */
+  .door-layer{position:absolute;inset:0;z-index:34;pointer-events:none;overflow:hidden;
+    animation:doorLayerOut 2.05s ease-out both}
+  /* the WHOLE layer — frame and open leaves included — fades out
+     at the end of the sequence, even when the drawn card's own
+     effects keep the fx clock running well past the door (a
+     return flight, a doubled Key, the Shadow's epic): the frame
+     used to have no fade of its own, so on those longer clocks
+     the empty doorway hung over the field while the card played
+     underneath it */
+  @keyframes doorLayerOut{0%,84%{opacity:1}100%{opacity:0}}
+  /* dismissed early only when a choice opens over it (see
+     activateKeyChoice — by then the sequence has played out and
+     the layer is already gone, so this is just the cleanup) */
   .door-layer.begone{animation:doorBegone .32s ease-out both}
   @keyframes doorBegone{from{opacity:1}to{opacity:0}}
   .door-backdrop{
@@ -4161,9 +4170,11 @@ function netApply(remote, meta){
     try {
       if (meta.keyDraw && DEF_BY_ID[meta.keyDraw.defId]){
         /* Lucinda's Key: locally the fx are built from the DRAWN
-           card, with the door merged on top — do the same here.
-           The drawn card's identity and its target rode with the
-           action (keyDraw), decided once by the Key's player */
+           card and held behind the door — do the same here, so
+           this screen also sees the door first and the card
+           played only once it is gone. The drawn card's identity
+           and its target rode with the action (keyDraw), decided
+           once by the Key's player */
         var kdDef0 = DEF_BY_ID[meta.keyDraw.effDefId ||
           meta.keyDraw.defId] || DEF_BY_ID[meta.keyDraw.defId];
         var kdPlayed = null;
@@ -4187,15 +4198,14 @@ function netApply(remote, meta){
           meta.keyDraw.replaceUid || null, kdTargetSide, 0, kdSale,
           meta.glitchCopy || null);
         rebuiltFx = kdBuilt.fx;
-        /* a Key-drawn item under the door: the doorway already
-           shows the exact card face-up in the centre, so the
-           opponent item reveal does not stack on top of it */
+        /* a Key-drawn item: the doorway already shows the exact
+           card face-up in the centre, so the opponent item reveal
+           does not stack on top of it */
         delete rebuiltFx.itemReveal;
         var okd = DEF_BY_ID[meta.keyDraw.defId];
         rebuiltFx.door = {side: "ai", empty: false, name: okd.name,
           img: okd.img, color: okd.color};
-        rebuiltFx.until = Math.max(rebuiltFx.until,
-          rebuiltFx.start + 2050);
+        delayFxAfterDoor(rebuiltFx);
         /* a doubled Key: the Temu SALE 1+1 copy of the Key and
            the second basement card stepping in — the snapshot
            already carries her on the board */
@@ -4210,11 +4220,13 @@ function netApply(remote, meta){
             rebuiltFx.enterUids.push(meta.saleKey.uid);
           if (meta.saleKey.robotize)
             rebuiltFx.aiBackFx = "robot";
+          rebuiltFx.until = Math.max(rebuiltFx.until,
+            rebuiltFx.start +
+              ((rebuiltFx.playDelay || 0) + KEY_DOOR_SECS) * 1000);
         }
-        /* the opponent's Key drew the Shadow: her epic scene
-           starts once the doorway has delivered her */
-        if (okd.ability && okd.ability.type === "wipeAll")
-          delayShadowEpic(rebuiltFx, 1.5);
+        /* the opponent's Key drew the Shadow: her epic scene is
+           part of the delayed play, so it starts once the
+           doorway is gone, like every other drawn card */
       } else {
         var playedCard = null;
         S.board.ai.forEach(function(c){
@@ -4270,7 +4282,7 @@ function netApply(remote, meta){
         var okdFb = DEF_BY_ID[meta.keyDraw.defId];
         S.fx.door = {side: "ai", empty: false, name: okdFb.name,
           img: okdFb.img, color: okdFb.color};
-        S.fx.until = nowFb + 2050;
+        delayFxAfterDoor(S.fx);
       }
       /* Pinky's Powder on my card, if buildFx could not run: the
          pink haze where it stood and the flight into my hand */
@@ -4282,7 +4294,8 @@ function netApply(remote, meta){
           S.fx.returnFlight = {fromSide: "you",
             index: bounceFxInfo.index, uid: meta.bounce.uid,
             defId: bounceFxInfo.defId, toSide: "you", kind: "powder"};
-          S.fx.until = Math.max(S.fx.until, nowFb + 1750);
+          S.fx.until = Math.max(S.fx.until, S.fx.start +
+            ((S.fx.playDelay || 0) * 1000) + 1750);
           S.fx.handFx[meta.bounce.uid] = "return";
           S.fx.handFxDelay[meta.bounce.uid] = 1.15;
         }
@@ -4404,7 +4417,8 @@ function netApply(remote, meta){
      render below still shows my pre-throw number and it falls
      only when the Labubu lands */
   if (meta && meta.labubu && meta.labubu.length)
-    launchLabubuFlight("ai", meta.labubu, meta.keyDraw ? 1400 : 380);
+    launchLabubuFlight("ai", meta.labubu,
+      meta.keyDraw ? keyDoorSecs() * 1000 + 380 : 380);
   NET.lastOppSeen = Date.now();
   if (S.phase === "over"){
     /* when the final round's scoring flight is playing out above
@@ -4512,15 +4526,16 @@ function netOnMessage(topic, payload){
       if (S && S.mode === "online"){
         var kdDef = DEF_BY_ID[msg.keyDraw.defId];
         var kNow = Date.now();
-        var kFx = {start: kNow, until: kNow + 2050, enterUids: [],
+        var kFx = {start: kNow, until: kNow + KEY_DOOR_MS,
+          playDelay: keyDoorSecs(), enterUids: [],
           bursts: [], pulses: {}, handFx: {}, handFxDelay: {},
           overlays: [], beams: null, handOverlay: {}, handGhost: null,
           aiBackFx: null, returnFlight: null,
           door: {side: "ai", empty: false, name: kdDef.name,
             img: kdDef.img, color: kdDef.color}};
-        if (msg.saleKeyPending)
-          kFx.saleCopy = {side: "ai", def: DEF_BY_ID.lucindakey,
-            targetSide: null, targetIndex: -1};
+        /* no sale copy over this door either: a doubled Key's
+           second basement opens after the drawn card resolves,
+           and its copy pops in with that resolution */
         /* the Key spent a Glitch charge the moment it was played:
            the mover's remaining count rides along so the pending
            badge here drops before the choice resolves */
@@ -4547,7 +4562,7 @@ function netOnMessage(topic, payload){
         render();
         setTimeout(function(){
           if (S && S.fx === kFx){ S.fx = null; render(); }
-        }, 2110);
+        }, KEY_DOOR_MS + 60);
       }
       return;
     }
@@ -6370,17 +6385,46 @@ function buildFx(side, played, def, targetUid, before, replaceUid, targetSide, p
   });
   return {fx: fx, notes: notes};
 }
-/* Lucinda's Key drew the Shadow out of the basement: her epic
-   scene starts only once the doorway has delivered her — shift
-   every epic overlay by the door's moment and stretch the fx
-   clock to cover door + scene. */
-function delayShadowEpic(fx, secs){
+/* Lucinda's Key sequencing: the basement door plays FIRST and
+   is gone before the drawn card is played. fx.playDelay (in
+   seconds) holds every part of the drawn card's own play
+   animation — its entrance, bursts, overlays, beams, return
+   flights, hand effects, the sale copy, the glitch tear — until
+   the doorway sequence has finished and faded out; render()
+   measures those effects from fxPlayElapsed() instead of the
+   raw fx clock, so a mid-sequence rebuild resumes each one on
+   the same schedule. Under reduced motion the door layer is
+   not shown at all, so nothing waits for it. */
+var KEY_DOOR_MS = 2050, KEY_DOOR_SECS = 2.05;
+function keyDoorSecs(){
+  return window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? 0 : KEY_DOOR_SECS;
+}
+function fxPlayElapsed(fx){
+  return Date.now() - fx.start - (fx.playDelay || 0) * 1000;
+}
+/* hold a built play fx until the door is gone, stretching its
+   clock by the same amount so the turn handover, the AI and
+   the fx cleanup all wait for door + card, in that order */
+function delayFxAfterDoor(fx){
+  var secs = keyDoorSecs();
+  if (!secs || !fx) return fx;
+  fx.playDelay = (fx.playDelay || 0) + secs;
+  fx.until += secs * 1000;
+  return fx;
+}
+/* the Shadow's epic, shifted within its play scene (a doubled
+   Key's second draw): stretch the fx clock to cover the shift,
+   the door wait in front of the scene and the scene itself */
+function delayShadowEpic(fx, secs, overlays){
   if (!fx || !fx.epicShadow) return;
-  fx.overlays.forEach(function(o){
+  (overlays || fx.overlays).forEach(function(o){
     if (o.kind === "darkness" || o.kind === "shadowepic")
       o.delay = (o.delay || 0) + secs;
   });
-  fx.until = Math.max(fx.until, fx.start + secs * 1000 + 3900);
+  fx.until = Math.max(fx.until, fx.start +
+    ((fx.playDelay || 0) + secs) * 1000 + 3900);
 }
 function activeFx(){
   return S && S.fx && Date.now() <= S.fx.until ? S.fx : null;
@@ -6643,7 +6687,11 @@ function saleKeySecondDraw(side){
 function mergeSaleKeyFx(fx, side, second){
   fx.saleCopy = {side: side, def: DEF_BY_ID.lucindakey,
     targetSide: null, targetIndex: -1};
-  fx.until = Math.max(fx.until, fx.start + 2050);
+  /* the sale copy and the second card play inside the same
+     delayed scene as the first (after the door, when there is
+     one), so the clock covers the door wait plus their beat */
+  fx.until = Math.max(fx.until, fx.start +
+    ((fx.playDelay || 0) + KEY_DOOR_SECS) * 1000);
   if (!second || !second.res){
     if (second && second.toHand && second.net)
       fx.handFx[second.net.uid] = "return";
@@ -6672,7 +6720,9 @@ function mergeSaleKeyFx(fx, side, second){
     fx.overlays = fx.overlays.concat(second.res.thawOverlays);
   if (fx2.epicShadow){
     fx.epicShadow = true;
-    delayShadowEpic(fx, 0.9);
+    /* only the second Shadow's own overlays shift: a first
+       Shadow in the same scene keeps her own start */
+    delayShadowEpic(fx, 0.9, fx2.overlays);
   }
   return fx;
 }
@@ -6698,10 +6748,15 @@ function collectNetBounces(uids){
 }
 /* The full-field door animation's fx shell: fx.door carries WHICH
    card came out (identity decided once, by the Key's player), so
-   render() can fly that exact card out of the doorway, face-up. */
+   render() can fly that exact card out of the doorway, face-up.
+   playDelay is set from the start: anything merged into this
+   shell (the card settling into the hand, a doubled Key's
+   second draw, a Glitch copy) plays only once the door is
+   gone. */
 function doorFx(side, drawnDef, empty){
   var now = Date.now();
-  return {start: now, until: now + 2050,
+  return {start: now, until: now + KEY_DOOR_MS,
+    playDelay: keyDoorSecs(),
     enterUids: [], bursts: [], pulses: {}, handFx: {}, handFxDelay: {},
     overlays: [], beams: null, handOverlay: {}, handGhost: null,
     aiBackFx: null, returnFlight: null,
@@ -6712,24 +6767,23 @@ function doorFx(side, drawnDef, empty){
 }
 /* A Key-drawn card that waits on its owner's choice (target or
    replacement): the choice is shown only AFTER the doorway has
-   played — the key has flown in and turned, the leaves have swung
-   open and the drawn card has flown out and flipped face-up. That
-   moment is KEY_DOOR_CHOICE_MS into the 2.05s door sequence (the
-   flip completes at ~76%, the caption is up): until then the
-   pending choice is held in S.keyWait, no target/replacement UI
-   exists and the table is inert. When the moment comes,
-   activateKeyChoice turns the held choice into S.pending and
-   dismisses the door (render() fades the layer out via .begone),
-   so the choice appears exactly as the doors fade. Cards the Key
-   resolves on the spot never go through this: their door plays
-   in full, unchanged. */
-var KEY_DOOR_CHOICE_MS = 1600;
+   played out AND faded away — the key has flown in and turned,
+   the leaves have swung open, the drawn card has flown out and
+   flipped face-up, and the whole door layer is gone. Until then
+   the pending choice is held in S.keyWait, no target/replacement
+   UI exists and the table is inert, so the card can never be
+   played while the door still stands on the field. When the
+   moment comes, activateKeyChoice turns the held choice into
+   S.pending. Cards the Key resolves on the spot never go
+   through this: their play animation waits behind the same
+   door via fx.playDelay. */
 function scheduleKeyChoice(){
   clearTimeout(keyDoorTimer);
   if (!S || !S.keyWait) return;
   var token = gameToken;
   var fxStart = S.fx && S.fx.start ? S.fx.start : Date.now();
-  var delay = Math.max(0, fxStart + KEY_DOOR_CHOICE_MS - Date.now());
+  var delay = Math.max(0,
+    fxStart + keyDoorSecs() * 1000 - Date.now());
   keyDoorTimer = setTimeout(function(){
     if (token !== gameToken || !S || !S.keyWait) return;
     activateKeyChoice();
@@ -6742,20 +6796,26 @@ function activateKeyChoice(){
   S.pending = {side: kw.side, uid: kw.uid, stage: kw.stage,
     replaceUid: kw.replaceUid || null, viaKey: true};
   if (kw.promptLog) S.log = kw.promptLog;
-  /* the choice is on the table NOW: the open doors fade away at
-     this moment instead of covering the field for the rest of
-     the sequence */
+  /* the door has played out and faded away by now; dismissing
+     just clears its spent shell before the choice is used */
   dismissDoorFx();
   render();
 }
-/* Fade the doorway out and cut the fx shell short, clearing it
-   like a spent fx. Only ever called once the door has had its
-   moment: from activateKeyChoice, or from playCard's two-step
-   for a keyFree card whose door is already gone by then (a
-   no-op there — the guard below sees door.gone / no fx). */
+/* Clear the doorway's fx shell. Only ever called once the door
+   has had its moment: from activateKeyChoice, or from
+   playCard's two-step for a keyFree card whose door is already
+   gone by then (a no-op there — the guard below sees
+   door.gone / no fx). A door that has played out in full is
+   already invisible (the layer's own fade), so its shell is
+   dropped at once: fading it again from opacity 1 would bring
+   the key and frame back as a ghost over the open choice. */
 function dismissDoorFx(){
   if (!S || !S.fx || !S.fx.door || S.fx.door.gone) return;
   var now = Date.now();
+  if (now - S.fx.start >= keyDoorSecs() * 1000){
+    S.fx = null;
+    return;
+  }
   S.fx.door.gone = true;
   S.fx.door.goneAt = now;
   S.fx.until = Math.min(S.fx.until, now + 320);
@@ -6799,8 +6859,12 @@ function finishKeyTurn(side, def, played, keyDrawNet, keyCopy,
       if (isHuman(side)){
         S.fx.handFx[keyCopyInst.uid] = "glitchcopy";
         S.fx.handFxDelay[keyCopyInst.uid] = 0.9;
-      } else S.fx.aiBackFx = "glitchcopy";
-      S.fx.until = Math.max(S.fx.until, S.fx.start + 1400);
+      } else {
+        S.fx.aiBackFx = "glitchcopy";
+        S.fx.aiBackDelay = 0.9;
+      }
+      S.fx.until = Math.max(S.fx.until, S.fx.start +
+        ((S.fx.playDelay || 0) * 1000) + 1400);
     }
   }
   if (isOnline() && side === "you"){
@@ -6828,9 +6892,9 @@ function finishKeyTurn(side, def, played, keyDrawNet, keyCopy,
      paint came from the fx-clearing timeout below, AFTER the fx
      was already gone, and the doors never appeared at all */
   render();
-  /* the thrown Labubu flies over the doorway scene — late when a
-     drawn card had to land first, early when the basement was
-     empty or the card stayed in hand */
+  /* the thrown Labubu flies once the drawn card has landed —
+     after the door and its play — or early, over the doorway,
+     when the basement was empty and nothing was played */
   /* holdAlready: labubuRoll already held the counter back */
   launchLabubuFlight(side, labuThrows, labuDelay || 500, true);
   var spentFx = S.fx, spentToken = gameToken;
@@ -6881,7 +6945,8 @@ function settleKeyCancel(side){
     mergeSaleKeyFx(S.fx, side, second);
     if (second.throws && second.throws.length){
       S.log += " " + labubuNote(second.throws) + ".";
-      launchLabubuFlight(side, second.throws, 900, true);
+      launchLabubuFlight(side, second.throws,
+        keyDoorSecs() * 1000 + 380, true);
     }
   }
   var cancelCopyInst = null;
@@ -6899,9 +6964,13 @@ function settleKeyCancel(side){
       uid: cancelCopyInst.uid};
     if (isHuman(side)){
       S.fx.handFx[cancelCopyInst.uid] = "glitchcopy";
-      S.fx.handFxDelay[cancelCopyInst.uid] = 0.35;
-    } else S.fx.aiBackFx = "glitchcopy";
-    S.fx.until = Math.max(S.fx.until, S.fx.start + 1400);
+      S.fx.handFxDelay[cancelCopyInst.uid] = second ? 0.9 : 0.35;
+    } else {
+      S.fx.aiBackFx = "glitchcopy";
+      S.fx.aiBackDelay = second ? 0.9 : 0.35;
+    }
+    S.fx.until = Math.max(S.fx.until, S.fx.start +
+      ((S.fx.playDelay || 0) * 1000) + 1400);
   }
   if (S.fx){
     var cancelFx = S.fx, cancelToken = gameToken;
@@ -6912,7 +6981,9 @@ function settleKeyCancel(side){
       }
     }, Math.max(1060, cancelFx.until - cancelFx.start + 60));
   }
-  advance(side, second ? 1750 : keyCopy ? 1450 : 500);
+  advance(side, second && S.fx
+    ? Math.max(1750, S.fx.until - S.fx.start + 250)
+    : keyCopy ? 1450 : 500);
   if (isOnline() && side === "you"){
     if (second){
       var cancelBounces = [];
@@ -6971,9 +7042,14 @@ function playKeyCard(side, inst, def, paid, targetUid){
   /* the basement is empty: the door still opens — onto nothing */
   if (!S.deck[side].length){
     S.fx = doorFx(side, null, true);
-    if (keySale)
+    if (keySale){
+      /* the second copy opens the basement only once the first
+         door is gone */
       S.fx.saleCopy = {side: side, def: def,
         targetSide: null, targetIndex: -1};
+      S.fx.until = Math.max(S.fx.until, S.fx.start +
+        ((S.fx.playDelay || 0) + 1.95) * 1000);
+    }
     var labuEmpty = labubuRoll(side, keyQueens);
     S.log = head + " — Ключ открывает подвал, но колода пуста: " +
       "оттуда никто не выходит." +
@@ -7003,9 +7079,14 @@ function playKeyCard(side, inst, def, paid, targetUid){
     /* nothing but Keys left down there: the door opens onto no
        card at all, exactly like an empty deck */
     S.fx = doorFx(side, null, true);
-    if (keySale)
+    if (keySale){
+      /* the second copy opens the basement only once the first
+         door is gone */
       S.fx.saleCopy = {side: side, def: def,
         targetSide: null, targetIndex: -1};
+      S.fx.until = Math.max(S.fx.until, S.fx.start +
+        ((S.fx.playDelay || 0) + 1.95) * 1000);
+    }
     var labuKeys = labubuRoll(side, keyQueens);
     S.log = head + " — Ключ открывает подвал, но там остались " +
       "одни Ключи: оттуда никто не выходит." +
@@ -7063,11 +7144,14 @@ function playKeyCard(side, inst, def, paid, targetUid){
   keyDrawNet.effDefId = drawnDef.copiedId || drawnDef.id;
 
   if (!playableNow){
-    /* it cannot be placed or used right now — it stays in hand,
-       flying out of the doorway straight into it */
+    /* it cannot be placed or used right now — it stays in hand:
+       the door reveals it first, and only once the doorway is
+       gone does it settle into the hand */
     S.fx = doorFx(side, drawnDef, false);
     S.fx.handFx[drawnInst.uid] = "return";
-    S.fx.handFxDelay[drawnInst.uid] = 1.3;
+    S.fx.handFxDelay[drawnInst.uid] = 0;
+    S.fx.until = Math.max(S.fx.until, S.fx.start +
+      ((S.fx.playDelay || 0) * 1000) + 700);
     var secondHand = keySale ? saleKeySecondDraw(side) : null;
     if (secondHand) mergeSaleKeyFx(S.fx, side, secondHand);
     var labuHand = labubuRoll(side, keyQueens)
@@ -7087,7 +7171,8 @@ function playKeyCard(side, inst, def, paid, targetUid){
       handBounces = collectNetBounces(handUids);
     }
     finishKeyTurn(side, def, keyPlayed, keyDrawNet, keyCopy, labuHand,
-      null, secondHand ? {saleKey: secondHand.net,
+      secondHand ? keyDoorSecs() * 1000 + 380 : null,
+      secondHand ? {saleKey: secondHand.net,
         bounces: handBounces} : null);
     return;
   }
@@ -7099,11 +7184,10 @@ function playKeyCard(side, inst, def, paid, targetUid){
        when the pending is cancelled and the card stays in hand.
        The choice itself is NOT shown yet: it waits in S.keyWait
        while the door animation plays in full view — key, opening
-       leaves, the card flying out and flipping face-up — and only
-       then does activateKeyChoice open the choice and fade the
-       doors (scheduleKeyChoice). Showing the choice immediately
-       used to dismiss the door in the same render, so the player
-       never saw the animation at all. */
+       leaves, the card flying out and flipping face-up, the whole
+       doorway fading away — and only then does activateKeyChoice
+       open the choice (scheduleKeyChoice), so the card is played
+       after the door is gone, never under it. */
     drawnInst.keyFree = true;
     /* the Key's spent Glitch charge rides on the drawn card: its
        resolution in playCard (or a cancel) delivers the Key copy */
@@ -7130,9 +7214,9 @@ function playKeyCard(side, inst, def, paid, targetUid){
       (keySale ? " Temu SALE 1+1: вторая копия Ключа откроет " +
         "подвал ещё раз после этой карты." : "") +
       (labuWait.length ? " " + labubuNote(labuWait) + "." : "");
-    if (keySale)
-      S.fx.saleCopy = {side: side, def: def,
-        targetSide: null, targetIndex: -1};
+    /* no sale copy over this door: the doubled Key's second
+       basement opens only after this card resolves (or is
+       cancelled), and its copy pops in then */
     if (isOnline() && side === "you")
       netPublish(gameTopic(), {t: "keyfx", keyDraw: keyDrawNet,
         saleKeyPending: keySale || null,
@@ -7168,19 +7252,20 @@ function playKeyCard(side, inst, def, paid, targetUid){
     res.thawOverlays.forEach(function(ov){
       fxResult.fx.overlays.push(ov);
     });
-  /* a Key-drawn item under the door: the doorway already shows
-     the exact card face-up in the centre, so the opponent item
-     reveal does not stack on top of it (a deferred drawn item
-     resolved later through playCard, door gone, reveals as
-     usual on the opponent's screen) */
+  /* a Key-drawn item: the doorway already shows the exact card
+     face-up in the centre, so the opponent item reveal does not
+     stack on top of it (a deferred drawn item resolved later
+     through playCard, door gone, reveals as usual on the
+     opponent's screen) */
   delete fxResult.fx.itemReveal;
+  if (res.thawOverlays)
+    fxResult.fx.until = Math.max(fxResult.fx.until,
+      fxResult.fx.start + 1500);
   fxResult.fx.door = doorFx(side, drawnDef, false).door;
-  fxResult.fx.until = Math.max(fxResult.fx.until,
-    fxResult.fx.start + 2050);
-  /* the Key drew the Shadow: her epic scene starts once the
-     doorway has delivered her onto the field */
-  if (drawnDef.ability && drawnDef.ability.type === "wipeAll")
-    delayShadowEpic(fxResult.fx, 1.5);
+  /* the door first, gone in full — and only then the drawn
+     card's own play animation (entrance, effects, the Shadow's
+     epic included) starts */
+  delayFxAfterDoor(fxResult.fx);
   S.fx = fxResult.fx;
   var detail = "Ключ открывает подвал: оттуда выходит «" +
     drawnDef.name + "» и разыгрывается бесплатно" +
@@ -7209,7 +7294,8 @@ function playKeyCard(side, inst, def, paid, targetUid){
   }
   keyBounces = collectNetBounces(keyBounceUids);
   finishKeyTurn(side, def, keyPlayed, keyDrawNet, keyCopy,
-    labuKey, 1400, secondDraw || keyBounces.length
+    labuKey, keyDoorSecs() * 1000 + 380,
+    secondDraw || keyBounces.length
       ? {saleKey: secondDraw ? secondDraw.net : null,
          bounces: keyBounces} : null);
 }
@@ -7550,11 +7636,16 @@ function playCard(side, uid, targetUid, replaceUid, targetSide){
           " «" + def.name + "»" +
           (def.copiedName ? " (копия «" + def.copiedName + "»)" : "") +
           (detail ? " — " + detail : "") + "." + lipsNote;
-  advance(side,
-    fxResult.fx.epicShadow ? 3950
-      : fxResult.fx.saleCopy ? 1750
-      : (fxResult.fx.glitchArm || fxResult.fx.glitchCopy) ? 1450
-      : 1120); /* in PvP the field flips after the VFX — after the Shadow's epic, only once her scene has played out */
+  var flipDelay = fxResult.fx.epicShadow ? 3950
+    : fxResult.fx.saleCopy ? 1750
+    : (fxResult.fx.glitchArm || fxResult.fx.glitchCopy) ? 1450
+    : 1120;
+  /* a doubled Key's second basement scene runs on the fx clock:
+     in PvP the field flips only once it has played out */
+  if (saleKeyResult)
+    flipDelay = Math.max(flipDelay,
+      fxResult.fx.until - fxResult.fx.start + 250);
+  advance(side, flipDelay);
   /* the thrown Labubu flies once the played card has landed —
      after the Shadow's epic, out of the darkness she left; the
      counter falls when it arrives, not before (holdAlready:
@@ -11214,7 +11305,10 @@ function boardCardEl(side, card, fx, position){
   btn.dataset.fxSide = side;
   btn.dataset.fxUid = card.uid;
   if (fx){
-    var elapsed = Math.max(0, Date.now() - fx.start);
+    /* measured from the PLAY's start: behind Lucinda's door the
+       elapsed time is still negative, so the entrance and the
+       pulse hold their first frame until the door is gone */
+    var elapsed = fxPlayElapsed(fx);
     btn.style.setProperty("--fx-delay", (-elapsed / 1000) + "s");
     if (pulse) btn.style.setProperty("--fx", pulse.color);
     if (entering) btn.style.animationDelay = (-elapsed / 1000) + "s";
@@ -12353,7 +12447,7 @@ function renderBoard(position, side, fx){
     }
   }
   if (fx){
-    var elapsed = Math.max(0, Date.now() - fx.start);
+    var elapsed = fxPlayElapsed(fx);
     fx.bursts.forEach(function(burst){
       if (burst.side !== side) return;
       var index = burst.index;
@@ -12538,7 +12632,8 @@ function render(){
   if (fx && fx.aiBackFx === "glitch") backs += '<i class="fx-back-glitch"></i>';
   $("aiBacks").innerHTML = backs;
   if (fx) $("aiBacks").style.setProperty("--fx-delay",
-    (-Math.max(0, Date.now() - fx.start) / 1000).toFixed(3) + "s");
+    ((fx.aiBackDelay || 0) - fxPlayElapsed(fx) / 1000)
+      .toFixed(3) + "s");
   /* Glitch Lips: armed copy charges are marked by the hand and
      STAY marked through passes and round boundaries, until the
      next played cards spend them one at a time */
@@ -12626,7 +12721,7 @@ function render(){
     if (handFx)
       btn.style.animationDelay =
         ((fx.handFxDelay[inst.uid] || 0) -
-          Math.max(0, Date.now() - fx.start) / 1000) + "s";
+          fxPlayElapsed(fx) / 1000) + "s";
     btn.disabled = !(playable || isPending);
     btn.setAttribute("aria-label", !effDef
       ? def.name + ": без характеристик — противник ещё не сыграл карт."
@@ -12690,11 +12785,11 @@ function render(){
       btn.appendChild(saleChip);
     }
     if (fx && fx.handOverlay[inst.uid] === "ice")
-      btn.appendChild(iceCoverEl(Math.max(0, Date.now() - fx.start)));
+      btn.appendChild(iceCoverEl(fxPlayElapsed(fx)));
     if (fx && fx.handOverlay[inst.uid] === "crystals")
-      btn.appendChild(crystalsCoverEl(Math.max(0, Date.now() - fx.start)));
+      btn.appendChild(crystalsCoverEl(fxPlayElapsed(fx)));
     if (fx && fx.handOverlay[inst.uid] === "chaos")
-      btn.appendChild(chaosCoverEl(Math.max(0, Date.now() - fx.start)));
+      btn.appendChild(chaosCoverEl(fxPlayElapsed(fx)));
     btn.addEventListener("click", function(){
       if (S.pending && S.pending.side === viewSide &&
           S.pending.uid === inst.uid){
@@ -12713,8 +12808,7 @@ function render(){
 
   /* Inferna's discarded card burns in the hand where its cost sorted it */
   if (fx && fx.handGhost && fx.handGhost.side === viewSide){
-    var ghostEl = handGhostEl(fx.handGhost,
-      Math.max(0, Date.now() - fx.start));
+    var ghostEl = handGhostEl(fx.handGhost, fxPlayElapsed(fx));
     var ghostCost = fx.handGhost.def.cost === null
       ? 99 : fx.handGhost.def.cost;
     var insertAt = sorted.filter(function(inst){
@@ -12762,7 +12856,7 @@ function render(){
       layer.className = "beam-layer";
       layer.setAttribute("aria-hidden", "true");
       layer.style.setProperty("--fx-delay",
-        (-Math.max(0, Date.now() - fx.start) / 1000).toFixed(3) + "s");
+        (-fxPlayElapsed(fx) / 1000).toFixed(3) + "s");
       layer.innerHTML = svg;
       appEl.appendChild(layer);
     }
@@ -12777,7 +12871,10 @@ function render(){
      sequence stays a single continuous one only because each
      element's animation-delay is recomputed from fx.start (negative
      once the sequence is under way — a rebuilt element resumes
-     mid-sequence and ends on the original schedule). dDelay must
+     mid-sequence and ends on the original schedule; the layer's
+     own fade-out rides the same delay, so the frame and leaves
+     are gone at 2.05s even when the drawn card's play, held
+     behind the door by fx.playDelay, keeps the fx alive). dDelay must
      therefore stay a BARE number: every use below appends its own
      "s". It used to carry one too, so the style came out as
      "-0.350ss" — invalid CSS the browser silently drops — and with
@@ -12823,10 +12920,12 @@ function render(){
     doorHtml += "</div>";
     var doorLayer = document.createElement("div");
     doorLayer.className = "door-layer" + (fx.door.gone ? " begone" : "");
-    if (fx.door.gone)
-      /* keep the fade continuous if the layer is rebuilt mid-fade */
-      doorLayer.style.animationDelay =
-        (-Math.max(0, Date.now() - fx.door.goneAt) / 1000).toFixed(3) + "s";
+    /* keep both fades continuous if the layer is rebuilt
+       mid-sequence: the dismissal fade from goneAt, the
+       sequence's own fade-out from fx.start */
+    doorLayer.style.animationDelay = fx.door.gone
+      ? (-Math.max(0, Date.now() - fx.door.goneAt) / 1000).toFixed(3) + "s"
+      : dDelay + "s";
     doorLayer.setAttribute("aria-hidden", "true");
     doorLayer.innerHTML = doorHtml;
     doorApp.appendChild(doorLayer);
@@ -12886,7 +12985,7 @@ function render(){
     if (rfFrom && rfTo){
       var rfDef = DEF_BY_ID[rf.defId];
       var rfDelay = (0.42 + rfIdx * 0.22 -
-        Math.max(0, Date.now() - fx.start) / 1000).toFixed(3) + "s";
+        fxPlayElapsed(fx) / 1000).toFixed(3) + "s";
       var rfLayer = document.createElement("div");
       rfLayer.className = "return-layer";
       rfLayer.setAttribute("aria-hidden", "true");
@@ -13021,8 +13120,7 @@ function render(){
     var irCx = (irAiRect.left + irAiRect.right) / 2 - irRect.left;
     var irCy = ((irAiRect.top + irAiRect.bottom) / 2 +
       (irYouRect.top + irYouRect.bottom) / 2) / 2 - irRect.top;
-    var irDelay = (-Math.max(0, Date.now() - fx.start) / 1000)
-      .toFixed(3) + "s";
+    var irDelay = (-fxPlayElapsed(fx) / 1000).toFixed(3) + "s";
     var irHtml = ir ? '<div class="item-reveal-glow" style="left:' +
       irCx.toFixed(1) + "px;top:" + irCy.toFixed(1) +
       "px;--ir:" + irDef.color + ";animation-delay:" + irDelay +
@@ -13068,8 +13166,8 @@ function render(){
        the reveal's, so a mid-animation rebuild resumes it */
     if (fx.saleCopy){
       var sc = fx.saleCopy, scDef = sc.def;
-      var scDelay = (0.4 -
-        Math.max(0, Date.now() - fx.start) / 1000).toFixed(3) + "s";
+      var scDelay = (0.4 - fxPlayElapsed(fx) / 1000)
+        .toFixed(3) + "s";
       var scX = ir ? Math.min(irCx + 96, irRect.width - 58) : irCx;
       var scY = irCy + (ir ? 16 : 0);
       if (sc.targetSide && sc.targetIndex >= 0){
@@ -13130,8 +13228,7 @@ function render(){
     var gfRect = gfApp.getBoundingClientRect();
     var gfBoard = $(gf.side === viewSide ? "youBoard" : "aiBoard")
       .getBoundingClientRect();
-    var gfDelay = (-Math.max(0, Date.now() - fx.start) / 1000)
-      .toFixed(3) + "s";
+    var gfDelay = (-fxPlayElapsed(fx) / 1000).toFixed(3) + "s";
     var gfCaption = fx.glitchArm
       ? "ГЛЮК ЛИПС ×" + fx.glitchArm.count + " · " +
         (fx.glitchArm.count === 1
