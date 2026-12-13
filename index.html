@@ -8605,14 +8605,17 @@ function applyAbility(side, played, targetUid, targetSide){
    in the meantime (a card became playable, a choice opened, the
    turn moved on) quietly disarms it. Online it only ever fires
    for the local player: the remote side's own client autopasses
-   for itself and the pass arrives as an ordinary action. */
+   for itself and the pass arrives as an ordinary action. Every
+   other mode autopasses BOTH sides: against the AI that is the
+   human and the bot, and in one-phone PvP the "ai" slot is
+   Player 2, a human at the same table — excluding that slot
+   left Player 2 stuck on a turn with nothing playable. */
 var AUTO_PASS_MS = 1300;
 var autoPassTimer = null, autoPassStamp = -1, decisionStamp = 0;
 function autoPassSideOk(side){
   if (!S || S.phase !== "play" || S.turn !== side) return false;
   if (S.pending || S.keyWait || S.keyHold) return false;
   if (isOnline()) return side === "you";
-  if (side === "ai") return !isPvP();
   return true;
 }
 function armAutoPass(fresh){
