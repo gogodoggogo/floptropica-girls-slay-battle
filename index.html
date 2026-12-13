@@ -356,44 +356,13 @@
   .board-card .badge.slay.buffed{filter:drop-shadow(0 0 3px #2fbf71) drop-shadow(0 0 3px #2fbf71) drop-shadow(0 3px 5px rgba(40,10,60,.35))}
   .board-card .badge.slay.nerfed,.board-card .badge.slay.negative{filter:drop-shadow(0 0 3px #d7263d) drop-shadow(0 0 3px #d7263d) drop-shadow(0 3px 5px rgba(40,10,60,.35))}
   .card.patient{border-style:dashed}
-  .negated-chip{
-    position:absolute;z-index:3;top:5px;right:5px;background:var(--bad);color:#fff;
-    border-radius:999px;padding:2px 7px;font-size:9px;font-weight:800;letter-spacing:.02em;
-    box-shadow:0 3px 8px rgba(40,10,60,.35);
-  }
-  /* a card zeroed by Detox's Calibrator: teal ring plus a «Слей 0»
-     chip — her TOTAL Slay is exactly 0 while she is on the field,
-     no bonus and no aura adds on top. Listed after the aura/shield
+  /* no text plaques on cards: a state reads from the art, the Slay
+     heart, the rings and the inspector. A card zeroed by Detox's
+     Calibrator keeps its teal ring (her TOTAL Slay is exactly 0
+     while she is on the field, no bonus and no aura adds on top,
+     and all of her effects are off). Listed after the aura/shield
      source rings so the teal ring wins on a card that is both. */
   .board-card.calibrated{box-shadow:0 0 0 2px rgba(20,184,166,.75),0 0 16px rgba(20,184,166,.45),0 8px 20px rgba(40,10,60,.22)}
-  .zero-chip{
-    position:absolute;z-index:3;top:5px;right:5px;color:#fff;
-    background:linear-gradient(145deg,#14b8a6,#0f766e);
-    border-radius:999px;padding:2px 7px;font-size:9px;font-weight:800;letter-spacing:.02em;
-    box-shadow:0 3px 8px rgba(40,10,60,.35);
-  }
-  /* Regina's chip sits in the same corner — the zero chip drops
-     below it while both are up */
-  .zero-chip.below{top:24px}
-  .status-chip{
-    position:absolute;z-index:3;top:5px;left:5px;color:#fff;
-    border-radius:999px;padding:2px 7px;font-size:9px;font-weight:800;letter-spacing:.02em;
-    box-shadow:0 3px 8px rgba(40,10,60,.35);
-  }
-  .status-chip.protected{background:linear-gradient(145deg,#8b3dff,#5b21b6)}
-  /* a calibrated card wears a teal «без эффектов» chip under its
-     «Слей 0» chip's side of the card: all of its effects are off */
-  .status-chip.calib-chip{background:linear-gradient(145deg,#14b8a6,#0f766e)}
-  /* Jiafei standing: her owner's items trigger twice — Temu SALE 1+1 */
-  .status-chip.sale{background:linear-gradient(145deg,#fb7701,#e85d04)}
-  /* an item in hand while Jiafei stands: it will trigger twice */
-  .sale-chip{
-    position:absolute;z-index:8;top:-9px;left:-5px;
-    background:linear-gradient(145deg,#fb7701,#e85d04);color:#fff;
-    border-radius:999px;padding:2px 8px;font-size:10px;font-weight:900;
-    white-space:nowrap;box-shadow:0 4px 10px rgba(40,10,60,.4);
-    pointer-events:none;
-  }
   /* the moment of robotization: the hand card judders in small
      mechanical steps under a steel-blue flash */
   .hand-card.fx-hand-robot{animation:robotize .95s steps(12,end) both}
@@ -413,7 +382,6 @@
   @media (prefers-reduced-motion: reduce){
     .hand-card.fx-hand-robot{animation:none}
   }
-  .status-chip.below-chip{top:24px}
   /* festive marker: a tiny Christmas tree in the card's top-right
      corner — the holiday tag carried by the Glacier and by
      Mariah Carey herself. Purely a label: no mechanics, no season
@@ -535,22 +503,29 @@
   .gift-v1 .art img{filter:hue-rotate(78deg) saturate(1.25)}
   .gift-v2 .art img{filter:hue-rotate(185deg) saturate(1.1)}
   .gift-v3 .art img{filter:hue-rotate(262deg) saturate(1.2)}
-  /* Tabletusya's aura marker: a small pill capsule with a yellow
-     half, floating over the top edge of every protected board card —
-     just a marker, no text and no plaque. The aura source herself
-     never gets one: she is not protected. */
-  .aura-capsule{
-    position:absolute;z-index:4;top:5px;left:50%;
-    width:24px;height:12px;border-radius:999px;
-    transform:translateX(-50%) rotate(-32deg);
-    border:1.5px solid rgba(255,255,255,.95);
-    background:linear-gradient(90deg,#fdfdfd 0 47%,rgba(51,22,61,.28) 47% 53%,#ffd21a 53% 100%);
-    box-shadow:0 2px 6px rgba(40,10,60,.42),inset 0 0 0 1px rgba(51,22,61,.14);
-    pointer-events:none;
+  /* acting effects read as a row of tiny round portraits along the
+     card's top edge — the face of each card currently acting on
+     this one (Calibrator, Regina, the Lipstick, Tabletusya's aura,
+     a Burger per stack…), no text plaques. Slightly overlapping so
+     even a heavily-loaded card keeps the row inside its width. */
+  .fx-dots{
+    position:absolute;z-index:6;top:3px;left:50%;
+    transform:translateX(-50%);
+    display:flex;pointer-events:none;
   }
-  /* a card that also carries the Lipstick's «защита» chip keeps the
-     capsule just below that chip instead of overlapping it */
-  .aura-capsule.below-chip{top:24px}
+  .fx-dots i{
+    width:14px;height:14px;border-radius:50%;overflow:hidden;flex:none;
+    border:1.5px solid rgba(255,255,255,.95);
+    box-shadow:0 2px 5px rgba(40,10,60,.45);
+    margin-left:-4px;
+  }
+  .fx-dots i:first-child{margin-left:0}
+  .fx-dots img{width:100%;height:100%;object-fit:cover;display:block}
+  .hand-card .fx-dots{top:4px}
+  .hand-card .fx-dots i{width:15px;height:15px}
+  .inspect-big .fx-dots{top:5px}
+  .inspect-big .fx-dots i{width:19px;height:19px;margin-left:-5px}
+  .inspect-big .fx-dots i:first-child{margin-left:0}
   .board-card.aura-source{box-shadow:0 0 0 2px rgba(47,158,68,.55),0 0 20px rgba(47,158,68,.5),0 8px 20px rgba(40,10,60,.22)}
   .board-card.shield-source{box-shadow:0 0 0 2px rgba(20,184,166,.6),0 0 20px rgba(20,184,166,.5),0 8px 20px rgba(40,10,60,.22)}
   .board-card.negated{box-shadow:0 0 0 2px var(--bad),0 8px 20px rgba(215,38,61,.35)}
@@ -1379,7 +1354,7 @@
     100%{opacity:0;transform:translateX(-50%) translateY(-5px)}
   }
   /* the copy itself landing in the hand: RGB-split jitter, then it
-     settles as a normal card wearing its «копия Глюка» chip */
+     settles as a normal card — no plaque on it */
   .hand-card.fx-hand-glitchcopy{animation:glitchCopyLand .95s ease-out both}
   @keyframes glitchCopyLand{
     0%{opacity:0;transform:translateY(-30px) scale(.8);
@@ -1388,13 +1363,6 @@
     48%{transform:translate(-4px,-1px) skewX(3deg);filter:saturate(2)}
     66%{transform:translate(2px,1px);filter:none}
     100%{opacity:1;transform:none}
-  }
-  .glitch-copy-chip{
-    position:absolute;z-index:8;top:-9px;right:-5px;color:#fff;
-    background:linear-gradient(90deg,#ff2f9e,#0ea5c6);border-radius:999px;
-    padding:2px 8px;font-size:10px;font-weight:900;white-space:nowrap;
-    box-shadow:0 4px 10px rgba(40,10,60,.4);pointer-events:none;
-    animation:returnChip 1.9s ease-out both;
   }
   /* a copy landing in a hidden hand: the fresh back glitches in */
   .backs i.fx-back-glitchcopy{
@@ -1653,8 +1621,8 @@
      as destroyed: after its own effect (shadows / pink haze) a ghost
      of it visibly FLIES from its field slot into its owner's hand
      along an arc, trailing fading copies of itself, captioned
-     «возвращается в руку» — and the hand card flashes gold with a
-     «в руку» chip the moment it lands. Built in render() from
+     «возвращается в руку» — and the hand card flashes gold the
+     moment it lands. Built in render() from
      fx.returnFlight, positions measured like Monochrome's beams. */
   .return-layer{position:absolute;inset:0;z-index:33;pointer-events:none}
   .return-fly{
@@ -1695,7 +1663,7 @@
     padding:3px 11px;font-size:11px;font-weight:800;
     box-shadow:0 6px 16px rgba(20,2,30,.45);
   }
-  /* the returned hand card lands with a gold flash and a chip */
+  /* the returned hand card lands with a gold flash */
   .hand-card.fx-hand-return.fx-returned{
     animation:handReturn .6s cubic-bezier(.2,1.3,.35,1) both,
       returnGlow 1.7s ease-out both;
@@ -1704,19 +1672,6 @@
     0%,52%{box-shadow:0 8px 20px rgba(40,10,60,.22)}
     70%{box-shadow:0 0 0 3px var(--gold),0 0 30px rgba(245,166,35,.95)}
     100%{box-shadow:0 8px 20px rgba(40,10,60,.22)}
-  }
-  .return-chip{
-    position:absolute;z-index:8;top:-9px;right:-5px;
-    background:var(--gold);color:#3a2400;border-radius:999px;
-    padding:2px 8px;font-size:10px;font-weight:900;white-space:nowrap;
-    box-shadow:0 4px 10px rgba(40,10,60,.4);
-    animation:returnChip 1.9s ease-out both;
-  }
-  @keyframes returnChip{
-    0%{opacity:0;transform:translateY(6px) scale(.7)}
-    16%{opacity:1;transform:none}
-    82%{opacity:1}
-    100%{opacity:0}
   }
   /* Lucinda's return on the AI's hidden hand: a shadow-dark back
      settles back into her backs row (Pinky's Powder keeps its pink) */
@@ -2153,11 +2108,6 @@
   /* replacement on a full field: the Ideal Patient cannot be replaced —
      shown dimmed and marked while the player picks a card to replace */
   .board-card.replace-blocked{cursor:not-allowed;opacity:.62;filter:grayscale(.55)}
-  .replace-chip{
-    position:absolute;z-index:3;top:5px;left:5px;background:var(--bad);color:#fff;
-    border-radius:999px;padding:2px 7px;font-size:9px;font-weight:800;letter-spacing:.02em;
-    box-shadow:0 3px 8px rgba(40,10,60,.35);
-  }
   @keyframes targetPulse{0%,100%{box-shadow:0 0 0 2px var(--accent),0 8px 20px rgba(40,10,60,.25)}50%{box-shadow:0 0 0 5px rgba(233,30,140,.55),0 8px 24px rgba(233,30,140,.45)}}
   .board-card:disabled{opacity:1;color:var(--card-ink)}
 
@@ -2473,15 +2423,13 @@
     .board-card .art{flex-basis:calc(100% - 57px);min-height:24px}
     .board-card .body{padding:4px 6px 5px}
     .board-card .name{font-size:12px}
-    /* on a phone board slot the art strip is only ~28px tall, so the
-       full-size status chips stack past it onto the name; smaller
-       chips keep the «защита» chip inside the art */
-    .negated-chip,.status-chip{font-size:8px;padding:1px 5px}
     .board-card .foot{padding-right:34px}
     /* the wider heart badge is 34px here: the duration track beside
        it ends where the badge begins, leaving a clear gap so an
        extended row of pips never touches the badge's edge */
     .board-card .badge.slay{width:34px;min-width:34px;height:26px}
+    .board-card .fx-dots i{width:11px;height:11px;margin-left:-3px}
+    .board-card .fx-dots i:first-child{margin-left:0}
     .life{gap:2px}
     .life i{height:7px;flex-basis:7px;max-width:7px}
     .side{padding:12px 14px 13px}
@@ -2682,7 +2630,7 @@
       <li><b>Deborah</b> — 6 Резонанса, Слей 4. «Похоронное бюро»: в конце каждого раунда, включая раунд, в котором она вышла, призывает одного помощника (Слей 2, Длительность: 2 подсчёта) в свободный слот вашего поля. Нет свободного слота — помощник не призывается. Помощники уходят после своих подсчётов, в руку не возвращаются.</li>
       <li><b>Липс.AI</b> — в руке копирует цену, Слей и эффект последнего <b>персонажа</b>, разыгранного противником, обновляясь после каждого его персонажа. <b>Предметы она не копирует</b>: разыгранный противником предмет её копию не меняет — она остаётся копией прежнего персонажа. Пока противник не разыграл ни одного персонажа, не играется. На поле остаётся копией; вернувшись в руку, копирует снова. Копия Липс противника — та карта, которой была она.</li>
       <li><b>Леди Градиент</b> — 10 Резонанса, Слей 11. Эффекта нет: просто карта с огромными статами. Очень редкая — в колоде каждой стороны всего 1 копия.</li>
-      <li><b>Таблетуся</b> — 6 Резонанса, Слей 4. <b>Аура</b>, пока на поле: все союзные карты, <b>кроме самой Таблетуси</b>, невосприимчивы к негативным эффектам и предметам противника — над каждой такой картой висит маленькая капсула с жёлтой половинкой. Защищённых союзников нельзя выбрать целью (удаление Вайолет, отрицательный Слей Рейджины, возврат Пудры Пинки, Бургер противника, Калибратор Детокса), массовый срез Монохром их не затрагивает, а Детокс может заменить только незащищённую карту. Сама Таблетуся аурой не защищена: её можно выбирать целью эффектов и предметов противника, срез Монохром её затрагивает, а Детокс может заменить именно её. Свои положительные эффекты и предметы работают как обычно: Микс Гретты, Бургер на свою карту, Жемчуг Марины, Помада Вайолет. Уйдёт Таблетуся с поля — уйдёт и защита союзников.</li>
+      <li><b>Таблетуся</b> — 6 Резонанса, Слей 4. <b>Аура</b>, пока на поле: все союзные карты, <b>кроме самой Таблетуси</b>, невосприимчивы к негативным эффектам и предметам противника — сверху каждой такой карты — маленький кружок с портретом Таблетуси. Защищённых союзников нельзя выбрать целью (удаление Вайолет, отрицательный Слей Рейджины, возврат Пудры Пинки, Бургер противника, Калибратор Детокса), массовый срез Монохром их не затрагивает, а Детокс может заменить только незащищённую карту. Сама Таблетуся аурой не защищена: её можно выбирать целью эффектов и предметов противника, срез Монохром её затрагивает, а Детокс может заменить именно её. Свои положительные эффекты и предметы работают как обычно: Микс Гретты, Бургер на свою карту, Жемчуг Марины, Помада Вайолет. Уйдёт Таблетуся с поля — уйдёт и защита союзников.</li>
       <li><b>Лола Пуссидринкер</b> — 4 Резонанса, Слей 4. Её <b>способность — бесконечная Длительность</b>: это именно эффект карты, а не врождённое свойство, поэтому пока способность работает, она никогда не уходит с поля по подсчётам — вместо точек длительности у неё ∞; слот она держит, пока её не уберут эффектом или не заменят при полном поле. Если способность убрать — например, <b>Калибратором Детокса</b>, который лишает карту всех эффектов, — бесконечная Длительность пропадает вместе с ней, и у Лолы становится обычная Длительность: <b>3 подсчёта</b>, как у всех (точки длительности возвращаются на карту, и она уходит с поля, когда они закончатся). <b>Жемчуг Марины</b>, снимающий калибровку, возвращает ей способность — и снова ∞. Пока способность отключена калибровкой, не работает и её предел невосприимчивости в 1 ход: защита на откалиброванной Лоле держится как на обычной карте, а когда Жемчуг вернёт способность, предел снова начнёт действовать. Врождённой защиты у неё нет: её можно выбрать целью эффектов и предметов противника сразу, как обычную карту. Но <b>все эффекты невосприимчивости длятся на ней только 1 ход</b>: в конце раунда любая наложенная на неё невосприимчивость спадает — защита Помады Вайолет и щит ауры Таблетуси — и сама не возвращается; заново наложенная невосприимчивость тоже живёт только до конца раунда. Щит ауры, спав с Лолы, не возвращается, пока та же Таблетуся стоит на поле; новая Таблетуся даст щит заново — снова на 1 ход. Именно этот предел не даёт бесконечной карте стать бессмертной. Массовые эффекты без выбора цели (срез Монохром, замена Детокса) Помаду игнорируют, как обычно, а щит ауры от них закрывает — пока не спал.</li>
       <li><b>Пурри Форн</b> — 1 Резонанс, Слей 1, 3 копии. Рокерша-оборотень в красно-чёрной клетчатой рубашке. <b>Одна на поле — оборотень</b>: пока она единственная союзная карта на вашей половине поля, её базовый Слей — <b>4</b> и на карте её волчий облик; как только рядом появляется другая союзная карта, она снова человек со Слеем 1 — и обратно, когда та уходит. Форма пересчитывается при каждом изменении поля: розыгрыш, уход карты, замена, конец раунда. Подарки Мэрайи на её поле союзниками не считаются. <b>Рост</b>: каждый раунд, который она заканчивает в форме оборотня, даёт ей <b>+1 к базовому Слею навсегда</b> — бонус начисляется после подсчёта и действует со следующего раунда, накапливается и не сгорает; он сидит в самой базе обеих форм (человек: 1 + рост, оборотень: 4 + рост), поэтому аура Гретты, Бургер, Микс и Rose Toy считаются уже от выросшей базы, а обесцвечивание Монохром ставит весь её итоговый Слей в ровно 1 независимо от формы, роста и предметов, Калибратор — в 0, Рейджина уводит итог в минус. Липс, скопировав её, превращается так же.</li>
       <li class="seasonal-li"><b>Ледник Mariah Carey</b> 🎄 — сезонная праздничная карта с ёлочкой в углу; доступна только <b>с 1 декабря по 28 февраля</b> (по дате на устройстве игрока): в это окно она в колоде, в витрине и здесь, а с 1 марта по 30 ноября её в игре нет вовсе. 2 Резонанса, Слей 1, <b>Длительность 5</b>, <b>1 копия</b> в колоде каждой стороны (исключение из тира копий по стоимости — Мэрайя редкое событие, а не каждая вторая партия). Обычная карта для эффектов противника: её можно выбрать целью удаления Вайолет, отрицания Рейджины, обнуления Калибратором, превращения Детоксом и возврата Пудрой, а срез Монохром её затрагивает, как всех. Владелец может заменить её при полном поле, как обычную карту, а вайп Тени Вайолет убирает и её — он никого не выбирает. По истечении Длительности — после её 5-го подсчёта, в конце раунда — лёд трескается, и в том же слоте появляется <b>Mariah Carey</b>; Слей она приносит со следующего раунда. <b>В 12-м раунде тает сам, независимо от оставшейся Длительности</b>: в начале 12-го раунда каждый Ледник на обоих полях превращается в Mariah, а Ледник, сыгранный уже в 12-м раунде, тает сразу при выходе на поле. <b>Эффекты, повышающие Длительность, на него не действуют.</b> Помада Вайолет по-прежнему даёт ему защиту от выбора эффектами противника, а Жемчуг Марины по-прежнему снимает с него негативные эффекты, — но их +1 к Длительности Ледник не получает и тает по расписанию: после своих 5 подсчётов или в 12-м раунде. Липс копирует сыгранный Ледник, а не Mariah, — и её копия тает точно так же, включая это правило.</li>
@@ -2705,7 +2653,7 @@
       <li><b>Дом Градиента</b> — 10 Резонанса. Ваша рука заменяется 8 девчонками Дома: Пинки, Инферна, Люсинда, Блю, Марина, Вайолет, Гретта, Липс. Прежняя рука уходит из игры.</li>
       <li><b>Микс Гретты</b> — 2 Резонанса. +1 Слей всем вашим картам на поле, пока они на поле. <b>Микс можно играть несколько раз: эффекты суммируются</b> — каждый сыгранный Микс добавляет ещё +1 всем вашим картам, что стоят на поле в этот момент (два Микса — +2, три — +3). Бонус каждого Микса действует, пока карта на поле, и уходит вместе с ней; карты, вышедшие на поле позже, получают только Миксы, сыгранные после их выхода. На обесцвеченной Монохром карте бонус Микса итоговый Слей выше 1 не поднимает, пока Жемчуг Марины не снимет срез, — тогда бонус снова считается. Пациент не считается.</li>
       <li><b>Помада Вайолет</b> — 1 Резонанс. Вашу карту нельзя выбрать эффектом противника (Вайолет, Рейджина, Пудра, Бургер, Калибратор); Длительность на поле +1. Эффекты без выбора (Монохром, Детокс) защиту Помады игнорируют — а вот аура Таблетуси закрывает карты и от них.</li>
-      <li><b>Калибратор Детокса</b> — 5 Резонанса. Слей выбранной карты <b>0</b>, и она <b>лишается всех эффектов</b>, пока на поле: карта становится обычной картой только со статами. Не работают её ауры и постоянные эффекты — аура Гретты, аура Таблетуси, удвоение предметов Jiafei, призыв помощников Deborah в конце раунда; Ледник не тает в Mariah — просто стоит свои 5 подсчётов и уходит по Длительности; Лола теряет свою способность — бесконечную Длительность — и получает обычную, 3 подсчёта (и предел невосприимчивости в 1 ход на ней тоже не действует, пока она откалибрована); Пурри не превращается в оборотня и не растёт, Королева Лабубу не кидает Лабубу. Уже сработавшие разовые эффекты «Выход» (добор Блю, возврат Люсинды, удаление Вайолет и т.п.) не отменяются — они уже произошли. Калибровка — постоянный дебафф: держится все подсчёты и пропадает только вместе с картой — когда она уходит с поля (удаление, возврат в руку, замена, конец Длительности); разыгранная заново карта имеет обычный Слей и рабочие эффекты. Цель — любая карта на поле, своя или противника, как у Бургера. Это негативный эффект: <b>Жемчуг Марины</b> его снимает (Лоле при этом возвращается бесконечная Длительность), а карту, защищённую Помадой Вайолет или аурой Таблетуси, противник выбрать Калибратором не может. Обнуление полное: итоговый Слей откалиброванной карты — ровно <b>0</b>, и поверх него ничего не добавляется — ни +3 Бургера, ни +1 Микса, ни удвоение Rose Toy, ни бонус Марины при выходе, ни аура Гретты (и Рейджина не уводит его в минус). Сами бонусы при этом не стираются: если Жемчуг Марины снимет калибровку, они снова начнут считаться. На поле откалиброванная карта отмечена бирюзовой обводкой и плашками «Слей 0» и «без эффектов», а сердечко показывает 0. При розыгрыше на цель сверху опускается сам калибратор — белое стерильное кресло с шлемом — и надевается на неё.</li>
+      <li><b>Калибратор Детокса</b> — 5 Резонанса. Слей выбранной карты <b>0</b>, и она <b>лишается всех эффектов</b>, пока на поле: карта становится обычной картой только со статами. Не работают её ауры и постоянные эффекты — аура Гретты, аура Таблетуси, удвоение предметов Jiafei, призыв помощников Deborah в конце раунда; Ледник не тает в Mariah — просто стоит свои 5 подсчётов и уходит по Длительности; Лола теряет свою способность — бесконечную Длительность — и получает обычную, 3 подсчёта (и предел невосприимчивости в 1 ход на ней тоже не действует, пока она откалибрована); Пурри не превращается в оборотня и не растёт, Королева Лабубу не кидает Лабубу. Уже сработавшие разовые эффекты «Выход» (добор Блю, возврат Люсинды, удаление Вайолет и т.п.) не отменяются — они уже произошли. Калибровка — постоянный дебафф: держится все подсчёты и пропадает только вместе с картой — когда она уходит с поля (удаление, возврат в руку, замена, конец Длительности); разыгранная заново карта имеет обычный Слей и рабочие эффекты. Цель — любая карта на поле, своя или противника, как у Бургера. Это негативный эффект: <b>Жемчуг Марины</b> его снимает (Лоле при этом возвращается бесконечная Длительность), а карту, защищённую Помадой Вайолет или аурой Таблетуси, противник выбрать Калибратором не может. Обнуление полное: итоговый Слей откалиброванной карты — ровно <b>0</b>, и поверх него ничего не добавляется — ни +3 Бургера, ни +1 Микса, ни удвоение Rose Toy, ни бонус Марины при выходе, ни аура Гретты (и Рейджина не уводит его в минус). Сами бонусы при этом не стираются: если Жемчуг Марины снимет калибровку, они снова начнут считаться. На поле откалиброванная карта отмечена бирюзовой обводкой и маленьким кружком Калибратора сверху, а сердечко показывает 0. При розыгрыше на цель сверху опускается сам калибратор — белое стерильное кресло с шлемом — и надевается на неё.</li>
       <li><b>Глюк Липс</b> — 2 Резонанса. <b>Когда вы разыграете следующую карту, она создаст свою копию у вас в руке</b>: копия приходит после того, как карта полностью сработала, и это обычная свежая карта с её обычной ценой — скидка Люсинды или наценка Пудры на сыгранной карте на копию не переносятся, а рост Пурри-оборотня у копии тот же, что у сыгранной. Копируется любая следующая карта — персонаж или предмет: Липс даст копию Липс (она снова будет копировать последнего персонажа противника), Баронесса — свежую Баронессу с динамической ценой, Дом Градиента — копию Дома поверх 8 девчонок. <b>Сам Глюк Липс копию Глюка не даёт</b>: повторный розыгрыш Глюка не тратит заряд на себя, а добавляет ещё один — эффект сработает уже на <b>2 следующие карты</b>, по одной копии с каждой; третий Глюк — на 3, и так далее. Удвоение Jiafei «Temu SALE 1+1» работает так же: Глюк срабатывает дважды и заряжает копию на 2 следующие карты. Заряд <b>сохраняется через пасы и границы раундов</b>, пока вы не сыграете следующую карту, — сколько зарядов ждёт, видно по розовой плашке у вашего поля и у руки. Ключ Люсинды заряд тратит сам: в руку придёт копия Ключа, а карта из подвала отдельного заряда не тратит (если из подвала вышел сам Глюк, он просто добавит заряд). Вторая копия предмета от Jiafei тоже не тратит второй заряд — заряд уходит один на разыгранную карту. Играется и при полном поле, как любой предмет; при розыгрыше поле владельца прошивает глитч — сканлайны и розовые пиксельные губы.</li>
       <li><b>Rose Toy</b> — 5 Резонанса, <b>2 копии</b> в колоде каждой стороны. <b>Удваивает текущий Слей</b> выбранной <b>вашей</b> карты на поле: прибавка равна её Слею со всеми модификаторами на момент розыгрыша — аура Гретты, Бургер и Микс уже посчитаны внутри — и действует, пока карта на поле, как бонус Бургера, и входит в максимум ауры Гретты наравне с прочими бонусами; эффекты, наложенные позже, добавляются поверх. На обесцвеченной Монохром карте удвоение итоговый Слей выше 1 не поднимает, пока срез не снят Жемчугом Марины. Карту с неположительным Слеем (например, под Рейджиной) выбрать нельзя — удваивать там нечего, а уже удвоенную карту второй раз не удвоить. Играется и при полном поле, как любой предмет.</li>
       <li><b>Ключ Люсинды</b> — 3 Резонанса. Из вашей колоды берётся <b>случайная карта</b> и сразу разыгрывается <b>бесплатно</b> — её Резонанс не платится: персонаж выходит на поле и его эффект при выходе срабатывает (цель, если нужна, выбирается), предмет сразу применяет свой эффект. Разыгранная карта считается разыгранной вами: если это персонаж — Липс противника копирует именно его (предметы Липс не копирует). Если карту нельзя разместить (все слоты поля заняты Пациентами и замена невозможна) или предмету сейчас не на что сыграть — карта просто попадает в вашу руку. Колода пуста — Ключ открывает пустой подвал, ничего не происходит. Другой Ключ Ключ не вытягивает никогда: копии Ключа не участвуют в розыгрыше и остаются в колоде — они могут прийти в руку обычным добором и быть сыграны из руки как обычно. В онлайне вытянутую карту определяет сыгравший Ключ, и оба игрока видят одну и ту же карту.</li>
@@ -5023,7 +4971,7 @@ function sideShielded(side){
 }
 /* Is this card itself covered by Tabletusya's aura? Every ally is —
    except the aura source: Tabletusya (or a Lips copy of her) never
-   shields herself, so she gets no capsule marker either. */
+   shields herself, so she gets no dot either. */
 function auraShielded(side, card){
   if (isShieldCard(card) || !sideShielded(side)) return false;
   /* Lola: the aura shield is one of the immunity effects that last
@@ -6196,8 +6144,8 @@ function buildFx(side, played, def, targetUid, before, replaceUid, targetSide, p
      the played card just landed in the owner's hand (glitchInfo,
      decided by the mover and riding the online action). The
      field tears the same way with a «копия в руке» caption, the
-     fresh hand card lands with the RGB-split jitter and its
-     chip, and on a hidden hand the new back glitches in. */
+     fresh hand card lands with the RGB-split jitter, and on a
+     hidden hand the new back glitches in. */
   if (glitchInfo && DEF_BY_ID[glitchInfo.defId]){
     fx.glitchCopy = {side: side, defId: glitchInfo.defId,
       uid: glitchInfo.uid || null};
@@ -11380,6 +11328,48 @@ function handCardInner(def, shownCost, liveSlay){
     '<div class="body"><div class="name">' + def.name + '</div>' +
     (def.text ? '<div class="text">' + def.text + "</div>" : "") + "</div>";
 }
+/* Tiny round portraits of the cards acting on this one, in a row
+   along its top edge — instead of text plaques. One dot per acting
+   card; stacked effects (Burgers, Mixes, robotizations) repeat. */
+function effectDotsHTML(ids){
+  if (!ids.length) return "";
+  return '<span class="fx-dots" aria-hidden="true">' +
+    ids.map(function(id){
+      var d = DEF_BY_ID[id];
+      if (!d) return "";
+      return '<i title="' + d.name + '" style="background:' + d.color +
+        '"><img src="' + d.img + '" alt="" style="object-position:' +
+        (d.imgPos || "50% 18%") + '"></i>';
+    }).join("") + "</span>";
+}
+/* Which cards are acting on a board card right now — mirrors the
+   inspector's modifier list. A card never dots itself: Jiafei's
+   1+1 shows as her dot on the owner's hand items, Gretta's aura
+   as her dot on the allies she lifts, and an unreplaceable
+   Patient/gift simply stays dimmed while a replacement is picked. */
+function boardEffectDots(side, card){
+  var ids = [], i;
+  if (card.calibrated) ids.push("calibrator");
+  if (card.monoed) ids.push("monochrome");
+  if (card.negated && !card.calibrated) ids.push("regina");
+  if (card.protected) ids.push("lipstick");
+  if (auraShielded(side, card)) ids.push("tabletusya");
+  if (!card.calibrated && !card.monoed && !isAuraCard(card) &&
+      card.defId !== "patient" && card.defId !== "gift"){
+    var auraVal = auraTarget(side);
+    if (auraVal !== null && effSlay(side, card) > preAuraSlay(side, card))
+      ids.push("greta");
+  }
+  if (card.burgerBonus && !card.calibrated)
+    for (i = 0; i < Math.round(card.burgerBonus / 3); i++) ids.push("burger");
+  if (card.mixBonus && !card.calibrated)
+    for (i = 0; i < card.mixBonus; i++) ids.push("mix");
+  if (card.roseBonus && !card.calibrated) ids.push("rosetoy");
+  if (card.robot)
+    for (i = 0; i < card.robot; i++) ids.push("melania");
+  if (card.defId === "gift") ids.push("mariah");
+  return ids;
+}
 function boardCardEl(side, card, fx, position){
   var def = boardDef(card);
   var targetable = false;
@@ -11416,13 +11406,12 @@ function boardCardEl(side, card, fx, position){
       {img: wolf ? def.imgWolf : def.img});
   var aura = isAuraCard(card);
   var shieldSource = isShieldCard(card);
-  /* any active untargetability reads as the «защита» chip: the
-     Lipstick's protection (on Lola it obeys her 1-turn cap — see
-     endRound) */
-  var prot = !!card.protected;
+  /* no text plaques on the card: acting effects read from the tiny
+     source-portrait dots along the top edge (boardEffectDots), the
+     rings, the heart and the inspector/aria text */
   var infinite = card.life === Infinity;
-  /* per-card aura cover: allies under Tabletusya's aura get the
-     capsule marker; the source herself is not covered, no marker */
+  /* per-card aura cover: allies under Tabletusya's aura get her
+     dot; the source herself is not covered, no dot */
   var shielded = auraShielded(side, card);
   var auraVal = auraTarget(side);
   var preAura = preAuraSlay(side, card);
@@ -11531,20 +11520,7 @@ function boardCardEl(side, card, fx, position){
     '<span class="badge slay' + slayCls + '" title="Слей">' + formatSlay(eff) + "</span>" +
     (isGlacierCard(card) || card.defId === "mariah"
       ? '<span class="season-tree" title="Праздничная метка: новогодняя ёлочка">🎄</span>' : "") +
-    (replaceBlocked ? '<span class="replace-chip">нельзя заменить</span>' : "") +
-    (card.negated && !card.calibrated ? '<span class="negated-chip">Слей &lt; 0</span>' : "") +
-    (card.calibrated ? '<span class="zero-chip' +
-      (card.negated ? " below" : "") + '">Слей 0</span>' +
-      '<span class="status-chip calib-chip' +
-      (prot ? " below-chip" : "") + '">без эффектов</span>' : "") +
-    (prot ? '<span class="status-chip protected">защита</span>' : "") +
-    (def.ability && def.ability.type === "itemDouble" &&
-        !card.calibrated
-      ? '<span class="status-chip sale' +
-        (prot ? " below-chip" : "") + '">1+1</span>' : "") +
-    (shielded ? '<span class="aura-capsule' +
-      (prot ? " below-chip" : "") +
-      '" aria-hidden="true"></span>' : "") +
+    effectDotsHTML(boardEffectDots(side, card)) +
     artHTML(artDef) +
     '<div class="body"><div class="name">' +
     (def.copiedName
@@ -12352,6 +12328,7 @@ function renderInspect(){
     (def.seasonal
       ? '<span class="season-tree" title="Праздничная метка: новогодняя ёлочка">🎄</span>' : "") +
     '<span class="badge slay" title="Слей сейчас">' + formatSlay(eff) + "</span>" +
+    effectDotsHTML(boardEffectDots(side, card)) +
     artHTML(def.imgWolf
       ? Object.assign({}, def,
         {img: wolfForm(side, card) ? def.imgWolf : def.img})
@@ -12914,15 +12891,16 @@ function render(){
     /* a card Lucinda's Key left pending is played for free — its
        price badge and label say so while the choice is open */
     if (inst.keyFree) shownCost = 0;
-    /* Jiafei standing: this item will trigger twice — Temu
-       SALE 1+1 chip on the card, named in the aria label */
+    /* Jiafei standing: this item will trigger twice — her dot
+       sits on it, and the aria label names it */
     var saleDoubleHand = !!(effDef && effDef.item &&
       hasItemDouble(viewSide));
     var handFx = fx && fx.handFx[inst.uid];
-    var isReturned = !!(fx && (fx.returnFlights ||
-        (fx.returnFlight ? [fx.returnFlight] : [])).some(function(fl){
+    var returnFlight = fx && (fx.returnFlights ||
+        (fx.returnFlight ? [fx.returnFlight] : [])).filter(function(fl){
         return fl.uid === inst.uid && fl.toSide === viewSide;
-      }));
+      })[0];
+    var isReturned = !!returnFlight;
     btn.className = "card hand-card" + (def.legendary ? " legendary" : "") +
       (def.item ? " item" : "") +
       (!def.text ? " textless" : "") +
@@ -12971,28 +12949,23 @@ function render(){
     if (effDef && effDef.id === "baroness")
       liveAllIn = (inst.keyFree ? S.resonance[viewSide].cur : shownCost) +
         robotBonusOf(inst);
-    btn.innerHTML = handCardInner(dispDef, shownCost, liveAllIn);
-    if (isReturned){
-      /* the card that just flew back across the field is marked the
-         moment it lands, so it cannot be mistaken for a new draw */
-      var retChip = document.createElement("span");
-      retChip.className = "return-chip";
-      retChip.textContent = "↩ в руку";
-      btn.appendChild(retChip);
-    }
-    if (handFx === "glitchcopy"){
-      /* the fresh Glitch copy is marked the moment it lands */
-      var copyChip = document.createElement("span");
-      copyChip.className = "glitch-copy-chip";
-      copyChip.textContent = "копия Глюка";
-      btn.appendChild(copyChip);
-    }
-    if (saleDoubleHand){
-      var saleChip = document.createElement("span");
-      saleChip.className = "sale-chip";
-      saleChip.textContent = "Temu 1+1";
-      btn.appendChild(saleChip);
-    }
+    /* acting cards as tiny dots along the top edge, no plaques:
+       the return's source while it lands, the Glitch on its copy,
+       Jiafei on items she will double, Melania on her robot,
+       Pinky's Powder on the surcharge, Lucinda's Key on a free
+       pending play. A plain discount (Lucinda's return or Chris's
+       item — the source is not stored) keeps only its green ring. */
+    var handDots = [];
+    if (isReturned)
+      handDots.push(returnFlight.kind === "powder" ? "powder" : "lucinda");
+    if (handFx === "glitchcopy") handDots.push("glitchlips");
+    if (saleDoubleHand) handDots.push("jiafei");
+    for (var ri = 0; ri < (inst.robot || 0); ri++) handDots.push("melania");
+    if (def.surcharged && handDots.indexOf("powder") < 0)
+      handDots.push("powder");
+    if (inst.keyFree) handDots.push("lucindakey");
+    btn.innerHTML = handCardInner(dispDef, shownCost, liveAllIn) +
+      effectDotsHTML(handDots);
     if (fx && fx.handOverlay[inst.uid] === "ice")
       btn.appendChild(iceCoverEl(fxPlayElapsed(fx)));
     if (fx && fx.handOverlay[inst.uid] === "crystals")
