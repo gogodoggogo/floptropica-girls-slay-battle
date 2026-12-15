@@ -4541,7 +4541,8 @@ function netApply(remote, meta){
        spent its charge and came alive): tear the same field
        glitch. Round-start repeats arrive the same way
        (animatedRepeats, sides in the sender's perspective,
-       plus my own deferred repeats just executed above). */
+       plus my own deferred repeats just executed above) —
+       but a repeat gets NO field glitch, only its bursts. */
     var stateGlitchAnimate = meta && meta.glitchAnimate &&
       DEF_BY_ID[meta.glitchAnimate.defId] ? meta.glitchAnimate : null;
     var repeatFxInfo = [];
@@ -4568,8 +4569,7 @@ function netApply(remote, meta){
         aiBackFx: null,
         glitchAnimate: stateGlitchAnimate
           ? {side: "ai", defId: stateGlitchAnimate.defId,
-             failed: !!stateGlitchAnimate.failed} : null,
-        glitchRepeat: repeatFxInfo.length ? repeatFxInfo[0] : null};
+             failed: !!stateGlitchAnimate.failed} : null};
       repeatFxInfo.forEach(function(r){
         S.fx.bursts.push({side: r.side, uid: r.uid,
           kind: "glitch", color: DEF_BY_ID.glitchlips.color,
@@ -6016,7 +6016,7 @@ function animatedKeyDraw(side){
    own client executes them on its real hand/deck, then
    publishes the state back (see endRound / netApply).
    Returns {details, repeats, bounces, throws, deferred}:
-   repeats feed the glitch fx and the online meta, bounces are
+   repeats feed the repeat bursts and the online meta, bounces are
    Powder-returned uids for the online action, throws are Queen
    Labubu throws from an animated Key's drawn card. */
 function repeatAnimatedItems(starterSide, opts){
@@ -9928,7 +9928,7 @@ function endRound(nextStarter){
           handOverlay: {}, handGhost: null, aiBackFx: null,
           returnFlight: null};
       }
-      repeatFx.glitchRepeat = animatedRound.repeats[0];
+      /* no field glitch on a repeat — only the bursts below */
       animatedRound.repeats.forEach(function(r){
         repeatFx.bursts.push({side: r.side, uid: r.uid,
           kind: "glitch", color: DEF_BY_ID.glitchlips.color,
@@ -9970,7 +9970,7 @@ function endRound(nextStarter){
     /* online: publish the new round's public state — the opponent
        applies it and draws its own round card from its own deck.
        Animated-item repeats ride along: the ones executed here
-       (for the glitch fx), Powder bounces back into the
+       (for the repeat bursts), Powder bounces back into the
        opponent's real hand, Queen Labubu throws from an
        animated Key, and the deferred private repeats the
        opponent's client still has to execute itself */
@@ -14396,9 +14396,9 @@ function render(){
     irApp.appendChild(irLayer);
   }
 
-  /* Glitch Lips FIELD effect: using the item (fx.glitchArm),
-     spending a charge (fx.glitchAnimate) and an animated item
-     repeating at round start (fx.glitchRepeat) tear the owner's
+  /* Glitch Lips FIELD effect: using the item (fx.glitchArm)
+     and spending a charge (fx.glitchAnimate, the item first
+     coming alive) tear the owner's
      whole half of the field — scanlines and RGB slices over her
      board, the pink pixel lips splitting at its centre, a
      caption naming the armed charges or the item that just
@@ -14414,8 +14414,8 @@ function render(){
     document.querySelectorAll(".glitch-field-layer");
   for (var ogf = 0; ogf < oldGlitchFields.length; ogf++)
     oldGlitchFields[ogf].remove();
-  if (fx && (fx.glitchArm || fx.glitchAnimate || fx.glitchRepeat)){
-    var gf = fx.glitchArm || fx.glitchAnimate || fx.glitchRepeat;
+  if (fx && (fx.glitchArm || fx.glitchAnimate)){
+    var gf = fx.glitchArm || fx.glitchAnimate;
     var gfApp = document.querySelector(".app");
     var gfRect = gfApp.getBoundingClientRect();
     var gfBoard = $(gf.side === viewSide ? "youBoard" : "aiBoard")
@@ -14427,17 +14427,12 @@ function render(){
           ? "следующий предмет оживёт"
           : "оживут следующие " + fx.glitchArm.count + " " +
             glitchItemsWord(fx.glitchArm.count))
-      : fx.glitchAnimate
-      ? "ГЛЮК ЛИПС · «" +
+      : "ГЛЮК ЛИПС · «" +
         (DEF_BY_ID[fx.glitchAnimate.defId]
           ? DEF_BY_ID[fx.glitchAnimate.defId].name
           : fx.glitchAnimate.defId) + "» " +
         (fx.glitchAnimate.failed ? "не оживает — нет слота"
-                                 : "оживает")
-      : "ГЛЮК ЛИПС · оживший «" +
-        (DEF_BY_ID[fx.glitchRepeat.defId]
-          ? DEF_BY_ID[fx.glitchRepeat.defId].name
-          : fx.glitchRepeat.defId) + "» повторяет эффект";
+                                 : "оживает");
     var gfSlices = [[6, 9, "#ff2f9e"], [18, 5, "#22d3ee"],
       [31, 12, "#b026ff"], [47, 6, "#ff2f9e"], [60, 10, "#22d3ee"],
       [74, 5, "#f0abfc"], [86, 8, "#ff2f9e"]];
